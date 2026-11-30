@@ -118,6 +118,15 @@ const refreshed = await client.token.createWithRefreshToken({
 });
 ```
 
+Providers that deviate from RFC 6749 are served by extension parameters and extra answer fields. `createWithAuthorizationCode`, `createWithRefreshToken` and `revoke` send keys beyond the RFC as given (their type is inferred from the object), for example TikTok's `client_key` in place of `client_id`. The token answer keeps every field the server sends next to the known ones, so `open_id`, `user_id` or `refresh_expires_in` reach you as `token.open_id`; `token_type` defaults to `Bearer`.
+
+```typescript
+const token = await client.token.createWithAuthorizationCode({
+    code,
+    client_key: 'key',
+});
+```
+
 ### Token exchange
 
 RFC 8693 trades a token for another one, e.g. a user's access token for a token of another audience. `TokenTypeIdentifier` holds the token type URIs (`ACCESS_TOKEN`, `REFRESH_TOKEN`, `ID_TOKEN`, `SAML1`, `SAML2`, `JWT`).

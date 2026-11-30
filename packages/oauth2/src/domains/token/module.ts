@@ -6,7 +6,7 @@
  */
 
 import type { RequestBaseOptions, RequestTransformer } from 'hapic';
-import { isHttpResponseError } from 'hapic';
+import { isHttpResponseError, isObject } from 'hapic';
 import type { JwtPayload } from '../../types';
 
 import { BaseAPI } from '../base';
@@ -48,10 +48,12 @@ const DEVICE_CODE_POLL_INTERVAL = 5;
 const DEVICE_CODE_POLL_SLOW_DOWN = 5;
 
 export class TokenAPI extends BaseAPI {
-    async createWithRefreshToken(
-        parameters: Omit<TokenRefreshTokenGrantParameters, 'grant_type'>,
+    async createWithRefreshToken<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: Omit<TokenRefreshTokenGrantParameters, 'grant_type'> & EXTENSION,
         options?: TokenBaseOptions,
-    ) {
+    ): Promise<TokenGrantResponse> {
         return this.create({
             grant_type: 'refresh_token',
             ...parameters,
@@ -78,8 +80,10 @@ export class TokenAPI extends BaseAPI {
         }, options);
     }
 
-    async createWithAuthorizationCode(
-        parameters: Omit<TokenAuthorizationCodeGrantParameters, 'grant_type'>,
+    async createWithAuthorizationCode<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: Omit<TokenAuthorizationCodeGrantParameters, 'grant_type'> & EXTENSION,
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
         return this.create({
@@ -228,6 +232,7 @@ export class TokenAPI extends BaseAPI {
         );
 
         const tokenResponse: TokenGrantResponse = {
+            ...(isObject(data) ? data : {}),
             access_token: data.access_token,
             expires_in: data.expires_in,
             token_type: data.token_type || 'Bearer',
@@ -260,8 +265,10 @@ export class TokenAPI extends BaseAPI {
         return tokenResponse;
     }
 
-    async revoke(
-        parameters: TokenRevokeParameters = {},
+    async revoke<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: TokenRevokeParameters & EXTENSION = {} as TokenRevokeParameters & EXTENSION,
         options: TokenBaseOptions = {},
     ) {
         const urlSearchParams = this.buildURLSearchParams(parameters);
