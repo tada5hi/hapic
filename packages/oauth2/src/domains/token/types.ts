@@ -215,12 +215,6 @@ export type TokenGrantResponse = {
     issued_token_type?: string,
 
     scope?: string,
-
-    /**
-     * Fields beyond the specification a provider answers
-     * (e.g. TikTok's `open_id`, Instagram's `user_id`) are kept.
-     */
-    [key: string]: unknown
 };
 
 // ------------------------------------------------------------------
