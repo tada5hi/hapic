@@ -238,6 +238,14 @@ export class TokenAPI extends BaseAPI {
             token_type: data.token_type || 'Bearer',
         };
 
+        // The spread keeps extra fields; the typed ones below are kept only when valid.
+        delete tokenResponse.refresh_token;
+        delete tokenResponse.refresh_token_expires_in;
+        delete tokenResponse.id_token;
+        delete tokenResponse.mac_key;
+        delete tokenResponse.mac_algorithm;
+        delete tokenResponse.issued_token_type;
+
         if (data.refresh_token) {
             tokenResponse.refresh_token = data.refresh_token;
         }
