@@ -97,7 +97,7 @@ export class UploadAPI extends BaseAPI {
                 [HapicHeaderName.CONTENT_TYPE]: input.contentType,
             },
             body,
-        });
+        }, [200, 201]);
 
         return response.data as Video;
     }
@@ -176,12 +176,15 @@ export class UploadAPI extends BaseAPI {
      * Send a request whose URL carries a credential: a thrown error
      * (also for a status outside 200 to 299) keeps no query and no header.
      */
-    protected async perform<T>(options: RequestOptions<'json'>): Promise<Response<T>> {
+    protected async perform<T>(
+        options: RequestOptions<'json'>,
+        accepted?: number[],
+    ): Promise<Response<T>> {
         const request = { ...options, errorTransform: redactClientError };
 
         const response = await this.client.request<T>(request);
 
-        if (response.status < 200 || response.status > 299) {
+        if (accepted ? !accepted.includes(response.status) : (response.status < 200 || response.status > 299)) {
             throw redactClientError(createClientError({ request, response }));
         }
 

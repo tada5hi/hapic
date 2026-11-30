@@ -19,7 +19,7 @@ function setup(answer: {
         fetch: () => ({
             status: answer.status,
             headers: { [HeaderName.CONTENT_TYPE]: 'application/json', ...answer.headers },
-            body: (answer.body ?? {}) as any,
+            body: (answer.status === 204 ? null : (answer.body ?? {})) as any,
         }),
     });
 
@@ -165,5 +165,38 @@ describe('src/domains/upload', () => {
         expect(error.message).not.toContain('upload_id');
         expect(error.request.url).not.toContain('upload_id');
         expect(JSON.stringify(error.request)).not.toContain('Bearer');
+    });
+
+    it('should throw from send for a 204', async () => {
+        const { client } = setup({ status: 204 });
+
+        const error = await client.upload.send(
+            SESSION,
+            new Uint8Array([1]),
+            { contentLength: 1, contentType: 'video/mp4' },
+        ).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(204);
+        expect(error.request.url).not.toContain('upload_id');
+    });
+
+    it('should keep the session URL query out of a network error of send', async () => {
+        const transport = new MemoryTransport({
+            fetch: () => {
+                throw new Error(`connect failed ${SESSION}`);
+            },
+        });
+        const client = new YoutubeClient({ request: { transport }, options: { token: 't' } });
+
+        const error = await client.upload.send(
+            SESSION,
+            new Uint8Array([1]),
+            { contentLength: 1, contentType: 'video/mp4' },
+        ).catch((e) => e);
+
+        expect(error).toBeInstanceOf(Error);
+        expect(error.message).not.toContain('upload_id');
+        expect(error.request.url).not.toContain('upload_id');
     });
 });
