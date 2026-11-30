@@ -88,4 +88,22 @@ describe('src/domains/token extension parameters', () => {
             refresh_expires_in: 86400,
         });
     });
+
+    it('drops known fields of a token answer with a wrong type', async () => {
+        const { api } = setup({
+            access_token: 'a',
+            expires_in: 7200,
+            refresh_token: '',
+            refresh_token_expires_in: '86400',
+            id_token: null,
+        });
+
+        const token = await api.createWithAuthorizationCode({ code: 'c' });
+
+        expect(token).toEqual({
+            access_token: 'a',
+            expires_in: 7200,
+            token_type: 'Bearer',
+        });
+    });
 });
