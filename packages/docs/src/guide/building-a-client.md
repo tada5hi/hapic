@@ -72,7 +72,7 @@ export class PostAPI extends BaseAPI {
         const options : RequestOptions = { method: 'POST', url: `posts/${id}/publish`, bearerToken: token };
         const response = await this.call<{ error?: { code: string } }>(options);
 
-        if (response.data.error) {
+        if (response.data?.error) {
             throw this.createError(options, response); // a refusal sent with 200
         }
 
