@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
+import { TiktokClient, chunkPlan } from '../../../src';
+
+function setup(status: number, data: unknown, error: unknown = {
+    code: 'ok', 
+    message: '', 
+    log_id: 'l', 
+}) {
+    const transport = new MemoryTransport({
+        fetch: () => ({
+            status,
+            headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+            body: { data, error } as any,
+        }),
+    });
+
+    return {
+        transport,
+        client: new TiktokClient({ request: { transport }, options: { token: 't' } }),
+    };
+}
+
+function bodyOf(transport: MemoryTransport) {
+    const { body } = transport.requests.at(-1)!;
+
+    return typeof body === 'string' ? JSON.parse(body) : body;
+}
+
+describe('src/domains/publish', () => {
+    it('inits a direct post from a file', async () => {
+        const { transport, client } = setup(200, { publish_id: 'p1', upload_url: 'https://up/x?token=s' });
+        const plan = chunkPlan(30_000_000);
+        const input = {
+            post_info: { privacy_level: 'SELF_ONLY' as const, title: 't' },
+            source_info: {
+                source: 'FILE_UPLOAD' as const,
+                video_size: plan.video_size,
+                chunk_size: plan.chunk_size,
+                total_chunk_count: plan.total_chunk_count,
+            },
+        };
+
+        const init = await client.publish.initDirectPost(input);
+
+        expect(init).toEqual({ publish_id: 'p1', upload_url: 'https://up/x?token=s' });
+
+        const request = transport.requests.at(-1)!;
+
+        expect(request.url).toBe('https://open.tiktokapis.com/v2/post/publish/video/init/');
+        expect(request.method).toBe('POST');
+        expect(bodyOf(transport)).toEqual(input);
+        expect(new Headers(request.headers as any).get('content-type')).toBe('application/json; charset=UTF-8');
+        expect(new Headers(request.headers as any).get('authorization')).toBe('Bearer t');
+    });
+
+    it('inits an inbox upload from a URL', async () => {
+        const { transport, client } = setup(200, { publish_id: 'p2' });
+        const source_info = { source: 'PULL_FROM_URL' as const, video_url: 'https://cdn/v.mp4' };
+
+        const init = await client.publish.initInboxUpload({ source_info });
+
+        expect(init).toEqual({ publish_id: 'p2' });
+        expect(transport.requests.at(-1)!.url).toBe('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/');
+        expect(bodyOf(transport)).toEqual({ source_info });
+    });
+
+    it('fetches a publish status', async () => {
+        const data = { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: [123] };
+        const { transport, client } = setup(200, data);
+
+        const status = await client.publish.fetchStatus('p1');
+
+        expect(status).toEqual(data);
+        expect(transport.requests.at(-1)!.url).toBe('https://open.tiktokapis.com/v2/post/publish/status/fetch/');
+        expect(bodyOf(transport)).toEqual({ publish_id: 'p1' });
+    });
+
+    it('rejects a 403 with the response kept', async () => {
+        const { client } = setup(403, {}, {
+            code: 'unaudited_client_can_only_post_to_private_accounts',
+            message: 'm',
+            log_id: 'l',
+        });
+
+        const error = await client.publish.initDirectPost({
+            post_info: { privacy_level: 'PUBLIC_TO_EVERYONE' },
+            source_info: { source: 'PULL_FROM_URL', video_url: 'https://cdn/v.mp4' },
+        }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(403);
+        expect(error.response.data.error.code).toBe('unaudited_client_can_only_post_to_private_accounts');
+    });
+});

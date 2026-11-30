@@ -6,5 +6,8 @@
  */
 
 export * from './base';
+export * from './creator';
 export * from './oauth';
+export * from './publish';
 export * from './types';
+export * from './upload';

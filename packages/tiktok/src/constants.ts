@@ -18,3 +18,8 @@ export enum TiktokScope {
     VIDEO_PUBLISH = 'video.publish',
     VIDEO_UPLOAD = 'video.upload',
 }
+
+export enum HeaderName {
+    CONTENT_LENGTH = 'content-length',
+    CONTENT_RANGE = 'content-range',
+}

@@ -5,5 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+export * from './chunk';
 export * from './redact';
 export * from './token';
+export * from './types';
