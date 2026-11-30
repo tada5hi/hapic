@@ -16,8 +16,8 @@ describe('src/domains/token (device code types)', () => {
         const poll = () => api.pollWithDeviceCode({ ...authorization, realm_name: 'master' });
         const create = () => api.createWithDeviceCode({ device_code: 'device', realm_name: 'master' });
 
-        expectTypeOf(poll).returns.resolves.toEqualTypeOf<TokenGrantResponse & Partial<Record<never, never>>>();
-        expectTypeOf(create).returns.resolves.toEqualTypeOf<TokenGrantResponse & Partial<Record<never, never>>>();
+        expectTypeOf(poll).returns.resolves.toEqualTypeOf<TokenGrantResponse>();
+        expectTypeOf(create).returns.resolves.toEqualTypeOf<TokenGrantResponse>();
     });
 
     it('should require the device code', () => {

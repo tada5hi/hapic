@@ -118,18 +118,15 @@ const refreshed = await client.token.createWithRefreshToken({
 });
 ```
 
-Providers that deviate from RFC 6749 are served by extension parameters and extra answer fields. `createWithAuthorizationCode`, `createWithRefreshToken` and `revoke` send keys beyond the RFC as given (their type is inferred from the object), for example TikTok's `client_key` in place of `client_id`. The token answer keeps every field the server sends next to the known ones, so `open_id`, `user_id` or `refresh_expires_in` reach you as `token.open_id`; `token_type` defaults to `Bearer`, and `scope` is kept only as a string. `TokenGrantResponse` has no index signature: the grant methods take a `RESULT` type argument (after `EXTENSION` where they have one) that types such fields, each optional, and resolve with `TokenGrantResponse & Partial<RESULT>`.
+Providers that deviate from RFC 6749 are served by extension parameters and extra answer fields. `createWithAuthorizationCode`, `createWithRefreshToken` and `revoke` send keys beyond the RFC as given (their type is inferred from the object), for example TikTok's `client_key` in place of `client_id`. The token answer keeps every field the server sends next to the known ones, so `open_id`, `user_id` or `refresh_expires_in` reach you as `token.open_id`; `token_type` defaults to `Bearer`, and `scope` is kept only as a string. The grant methods resolve with `TokenGrantResponse`, which has no index signature, so such fields are untyped there: read them through a cast, or type them in a subclass of `TokenAPI` that overrides the grant method with a narrower return type.
 
 ```typescript
-const token = await client.token.createWithAuthorizationCode<
-    { client_key: string },
-    { open_id: string }
->({
+const token = await client.token.createWithAuthorizationCode<{ client_key: string }>({
     code,
     client_key: 'key',
 });
 
-token.open_id; // string | undefined
+const { open_id } = token as typeof token & { open_id?: string };
 ```
 
 ### Token exchange

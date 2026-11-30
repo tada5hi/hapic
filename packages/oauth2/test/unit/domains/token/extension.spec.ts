@@ -123,20 +123,16 @@ describe('src/domains/token extension parameters', () => {
         });
     });
 
-    it('types the extra fields of a token answer by the result type', async () => {
+    it('keeps the extra fields of a token answer at runtime', async () => {
         const { api } = setup({
             access_token: 'a',
             expires_in: 7200,
             open_id: 'o',
         });
 
-        const token = await api.createWithAuthorizationCode<
-            Record<never, never>,
-            { open_id: string }
-        >({ code: 'c' });
-        const openId: string | undefined = token.open_id;
+        const token = await api.createWithAuthorizationCode({ code: 'c' });
 
-        expect(openId).toBe('o');
+        expect((token as typeof token & { open_id?: string }).open_id).toBe('o');
     });
 
     it('drops a refresh token that is not a string', async () => {
