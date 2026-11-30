@@ -45,7 +45,8 @@ export type ClientErrorCloneOptions = {
 export type ClientErrorStripOptions = {
     /**
      * Keep the cause, e.g. the transport's error of a network failure
-     * (ECONNREFUSED, DNS, TLS). It does not carry the request headers.
+     * (ECONNREFUSED, DNS, TLS). hapic puts no request headers or body in
+     * it; an error thrown by a custom transport or hook is kept as thrown.
      *
      * default: false
      */
