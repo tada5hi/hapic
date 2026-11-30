@@ -11,7 +11,7 @@ Endpoints come from the client options (set them from provider metadata); the fa
 | Upstream | This project (`packages/oauth2/src/`) |
 |---|---|
 | Authorization request (RFC 6749 4.1.1, OIDC Core 3.1.2.1), fallback `authorize` | `domains/authorize/` `AuthorizeAPI.buildURL`, `buildAuthorizeURL` |
-| Token endpoint (RFC 6749 3.2), fallback `/token` | `domains/token/module.ts` `create`, `createWith*` |
+| Token endpoint (RFC 6749 3.2), fallback `/token` | `domains/token/module.ts` `create`, `createWith*`. The code and refresh grants and `revoke` take extension parameters (generic `EXTENSION`, e.g. TikTok's `client_key`), sent as given. `create` keeps every own field of an object answer (`open_id`, `user_id`, `refresh_expires_in`, `scope`), then sets `access_token`, `expires_in`, `token_type` (default `Bearer`) |
 | Revocation (RFC 7009), fallback `/token/revoke` | `domains/token/module.ts` `revoke` |
 | Introspection (RFC 7662), fallback `/token/introspect` | `domains/token/module.ts` `introspect` |
 | UserInfo (OIDC Core 5.3), fallback `/userinfo` | `domains/userinfo/` |
