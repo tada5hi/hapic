@@ -19,7 +19,12 @@ import {
     INSTAGRAM_GRAPH_URL,
     INSTAGRAM_TOKEN_ENDPOINT,
 } from './constants';
-import { LongLivedTokenAPI, UserAPI } from './domains';
+import {
+    ContainerAPI, 
+    LongLivedTokenAPI, 
+    MediaAPI, 
+    UserAPI,
+} from './domains';
 import { createTokenHook, unwrapTokenAnswer } from './utils';
 
 export const INSTAGRAM_CLIENT_INSTANCE = Symbol.for('@hapic/instagram/InstagramClient');
@@ -29,7 +34,11 @@ export class InstagramClient extends Client {
 
     public readonly oauth2: OAuth2Client;
 
+    public readonly container: ContainerAPI;
+
     public readonly longLivedToken: LongLivedTokenAPI;
+
+    public readonly media: MediaAPI;
 
     public readonly user: UserAPI;
 
@@ -74,7 +83,9 @@ export class InstagramClient extends Client {
             },
         });
 
+        this.container = new ContainerAPI({ client: this, options });
         this.longLivedToken = new LongLivedTokenAPI({ client: this.oauth2 });
+        this.media = new MediaAPI({ client: this, options });
         this.user = new UserAPI({ client: this, options });
     }
 }

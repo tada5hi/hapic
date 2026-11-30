@@ -6,6 +6,8 @@
  */
 
 export * from './base';
+export * from './container';
 export * from './long-lived-token';
+export * from './media';
 export * from './types';
 export * from './user';
