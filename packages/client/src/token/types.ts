@@ -15,7 +15,7 @@ export type BearerTokenHookContext = {
     /**
      * The options holding the token. The object is held by reference and
      * read on every request, so a later change of `options.token` applies.
-     * A per-request `token` takes precedence and leaves it unchanged.
+     * A per-request `bearerToken` takes precedence and leaves it unchanged.
      */
     options: { token?: BearerToken },
     /**

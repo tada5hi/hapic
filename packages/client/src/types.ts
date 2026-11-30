@@ -57,7 +57,7 @@ export interface IClient {
     /**
      * The merged, default request options applied to every request.
      */
-    defaults: RequestBaseOptions;
+    defaults: Omit<ClientOptions, 'transport'>;
 
     // ---------------------------------------------------------------------------------
 

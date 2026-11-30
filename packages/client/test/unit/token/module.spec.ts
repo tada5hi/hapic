@@ -243,7 +243,7 @@ describe('src/token', () => {
 
         expect(client.defaults).not.toHaveProperty('bearerToken');
 
-        client.defaults.bearerToken = 'late';
+        (client.defaults as Record<string, any>).bearerToken = 'late';
         await client.get('videos');
 
         expect((transport.requests[0]!.headers as Headers).get('authorization')).toBe('Bearer options');

@@ -11,6 +11,13 @@ export default defineConfig({
     test: {
         globals: true,
         include: ['test/unit/**/*.{test,spec}.{js,ts}'],
+        typecheck: {
+            enabled: true,
+            include: ['test/unit/**/*.{test,spec}-d.ts'],
+            tsconfig: './tsconfig.json',
+            // type errors outside the *.spec-d.ts files are not checked here
+            ignoreSourceErrors: true,
+        },
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{ts,tsx,js,jsx}'],

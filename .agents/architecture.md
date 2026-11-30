@@ -46,7 +46,7 @@ When a request or response error occurs, the matching error hook may return eith
 
 ```typescript
 export class Client implements IClient {
-    public defaults: RequestBaseOptions;
+    public defaults: Omit<ClientOptions, 'transport'>;   // no bearerToken: it is per request only
     protected headers: Headers;
     protected hookManager: HookManager;
 
