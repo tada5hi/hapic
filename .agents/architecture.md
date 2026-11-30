@@ -22,6 +22,8 @@ This keeps transport concerns in one place and lets each service package focus p
                      → `timeout` is pipeline-only: a fresh AbortSignal.timeout per dispatch, combined with the caller signal (AbortSignal.any); never in the transport's init
                      → `onUploadProgress` is a declared TransportRequest field, never in fetch's init; FetchTransport wraps a
                        ReadableStream body in a counting stream (duplex 'half'); any other body is sent unchanged + one final event (size known)
+                     → `bearerToken` is per-request and pipeline-only: never a client default (constructor, resolve, toOptions), read by
+                       createBearerTokenHook, never in the transport's request (nor the hook's symbol marker)
 6. Decode          → pick by responseType OR detectResponseType(Content-Type):
                        stream | blob | arrayBuffer | text | json (JSON.parse, falling back to text)
                      → responseTransform fn(data, headers, status) (not for streams; 4xx/5xx bodies too, where a
@@ -44,7 +46,7 @@ When a request or response error occurs, the matching error hook may return eith
 
 ```typescript
 export class Client implements IClient {
-    public defaults: RequestBaseOptions;
+    public defaults: Omit<ClientOptions, 'transport'>;   // no bearerToken: it is per request only
     protected headers: Headers;
     protected hookManager: HookManager;
 
@@ -107,6 +109,8 @@ export abstract class BaseAPI<OPTIONS extends Record<string, any> = Record<strin
     setOptions(options?: OPTIONS): void;                     // replaces the reference ({} when omitted)
     setOption<K extends keyof OPTIONS>(key: K, value: OPTIONS[K]): void;   // mutates the held object
     protected withBaseURL(baseURL?: string): { baseURL?: string };       // { baseURL } when non-empty, else {}
+    protected call<T, RT>(options: RequestOptions<RT>): Promise<Response>; // client.request + throw for status outside 200-299 (3xx too)
+    protected createError(options, response): unknown;                    // that error: absolute URL, errorTransform ?? client's ?? stripClientError
 }
 
 // packages/<service>/src/domains/base.ts — a thin per-package subclass
@@ -125,6 +129,8 @@ export class ProjectAPI extends BaseAPI {
 **Conventions:** domain classes are named `<Domain>API` and live in `domains/<domain>/module.ts`. They never call `fetch` directly — always go through `this.client`. They take the package's `BaseAPIContext` (an alias of the shared one, typed with the package's `Options`), so a domain API can be used standalone (it will create its own client) or share the parent client. Never re-implement the base in a service package; subclass it only to bind `Options` or add package-specific aliases.
 
 **One options object per service client.** A service client with `Options` (`LokiClient`, `OAuth2Client`, `VictoriaLogsClient`) resolves `input.options || {}` once and passes that same object to every domain object (`OAuth2Client` also exposes it as `client.options`). A `setOption` on any domain object, or a mutation of that object, is therefore visible to all of them; only `setOptions` detaches a single domain object.
+
+**Redirects and bearer tokens.** A client that holds a user's token sets `redirect: 'manual'`, issues requests through `BaseAPI.call` (a `3xx` rejects, its target is never requested) and attaches the token with `createBearerTokenHook({ options, origins, headers })` from `hapic` (`packages/client/src/token/`): `Authorization: Bearer` only to the listed API origins, the per-request `bearerToken` option before `options.token` (never written back; empty means none), nothing when the request sets its own Authorization (the extra headers are still added), a header it set itself replaced on a retry of the same options. Register it after URL-rewriting request hooks. A `3xx` thrown by `call` skips the responseError hooks. Never re-implement either in a service package.
 
 **Per-service base URL override.** A domain method that targets a separately deployed component spreads `...this.withBaseURL(this.options.<x>URL)` into its request options; an unset or empty value keeps the client's `baseURL`.
 

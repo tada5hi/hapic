@@ -43,13 +43,14 @@ packages/client/src/
 ├── module.ts           # Client class — request(), get/post/put/patch/delete/head(), header & hook management
 ├── registry.ts         # createClientRegistry({ create, id }) — factory for the singleton-registry functions
 ├── instance.ts         # Base Client's registry: create/use/set/has/unsetClient, isClient (built via createClientRegistry)
-├── domain/             # Shared abstract BaseAPI<OPTIONS> + BaseAPIContext for service-client domain objects
+├── domain/             # Shared abstract BaseAPI<OPTIONS> + BaseAPIContext for service-client domain objects; call/createError (non-2xx throws)
 ├── constants.ts        # ResponseType, MethodName enums
 ├── fetch.ts            # Cross-env fetch/Headers/Blob/FormData/AbortController + proxy (node-fetch-native)
 ├── request/            # RequestBaseOptions/RequestOptions types, defaults, payload helpers, transformers
 ├── response/           # Response type, response-type detection, status/type checks, event stream (SSE) parser
 ├── hook/               # HookManager, HookName enum, request/response/error hook fn types
 ├── header/             # Header name constants + authorization header (Basic / Bearer / api-key)
+├── token/              # BearerToken type, createBearerTokenHook: origin-scoped bearer token request hook (per-request `bearerToken` option)
 ├── error/              # ClientError + NetworkError/HttpResponseError (@ebec/core BaseError), ErrorCode, isClientError* helpers
 └── utils/              # has-own-property, markInstanceof/hasInstanceof/matchesInstanceof (re-exported from @ebec/core), promise, serialize, traverse, type-check
 ```

@@ -22,6 +22,7 @@ import type { RequestResolveContext } from './types';
  * - every option (incl. transform, responseTransform, params and query):
  *   a per-request value REPLACES the client default as a whole; an option
  *   is taken from the defaults only when the request does not set it.
+ * - bearerToken: taken only from the per-request options.
  * - signal + timeout: as above, but a per-request value of undefined keeps
  *   the client default.
  * - headers: LAYERED; per-request headers win, client default headers fill
@@ -50,6 +51,11 @@ export function resolveRequestOptions<RT extends `${ResponseType}` = `${Response
         headers,
         url: baseURL ? withBase(config.url, baseURL) : config.url,
     };
+
+    // bearerToken: per request only, never taken from the defaults.
+    if (typeof config.bearerToken === 'undefined') {
+        delete options.bearerToken;
+    }
 
     // signal + timeout: an absent per-request value keeps the client default.
     if (typeof config.signal === 'undefined') {

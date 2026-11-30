@@ -11,7 +11,7 @@ Endpoints come from the client options (set them from provider metadata); the fa
 | Upstream | This project (`packages/oauth2/src/`) |
 |---|---|
 | Authorization request (RFC 6749 4.1.1, OIDC Core 3.1.2.1), fallback `authorize` | `domains/authorize/` `AuthorizeAPI.buildURL`, `buildAuthorizeURL` |
-| Token endpoint (RFC 6749 3.2), fallback `/token` | `domains/token/module.ts` `create`, `createWith*` |
+| Token endpoint (RFC 6749 3.2), fallback `/token` | `domains/token/module.ts` `create`, `createWith*`. The code and refresh grants and `revoke` take extension parameters (generic `EXTENSION`, e.g. TikTok's `client_key`), sent as given. `create` keeps every own field of an object answer (`open_id`, `user_id`, `refresh_expires_in`), then sets `access_token`, `expires_in`, `token_type` (default `Bearer`) and keeps the specified optional fields only with their type (`scope` a string). The grant methods resolve with `TokenGrantResponse` (no index signature, no result generic, so a subclass may override them without type arguments); a provider subclass narrows the type of its extra fields |
 | Revocation (RFC 7009), fallback `/token/revoke` | `domains/token/module.ts` `revoke` |
 | Introspection (RFC 7662), fallback `/token/introspect` | `domains/token/module.ts` `introspect` |
 | UserInfo (OIDC Core 5.3), fallback `/userinfo` | `domains/userinfo/` |
@@ -19,3 +19,5 @@ Endpoints come from the client options (set them from provider metadata); the fa
 | Device access token request (RFC 8628 3.4), polling (3.5) | `domains/token/module.ts` `createWithDeviceCode`, `pollWithDeviceCode`. No `scope` is sent; every other parameter is, except the poll controls and the user facing fields of the authorization response, so server extensions (Authup's `realm_name`) pass. Default interval 5 s, `slow_down` adds 5 s for all later requests. `expires_in` is counted from the start of `pollWithDeviceCode`, not from the authorization response, and the last pending error is thrown instead of a dedicated expiry error (a pending or `slow_down` rejection only happens at the deadline) |
 | Token exchange request (RFC 8693 2.1), token type identifiers (3) | `domains/token/module.ts` `createWithTokenExchange`, `domains/token/types.ts` `TokenTokenExchange*Parameters`, `constants.ts` `TokenTypeIdentifier`. `audience` and `resource` arrays repeat the parameter (`utils/request-options.ts`); extension parameters (e.g. Authup's `cap`) are typed by a generic. The configured `scope` is not applied. The response (2.2.1) keeps `issued_token_type` in `TokenGrantResponse` |
 | Provider metadata (OIDC Discovery 3) | `open-id/` |
+
+Every endpoint requests through `BaseAPI.call` (`hapic`): any status outside 200 to 299 rejects, so with `redirect: 'manual'` a `3xx` (which RFC 6749 does not define for the token endpoint) is an `HttpResponseError`, not an answer.

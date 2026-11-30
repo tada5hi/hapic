@@ -42,12 +42,13 @@ import { resolveRequestAbort, resolveRequestOptions, resolveRequestSignals } fro
 import { createClientError, isClientError, toError } from './error';
 import type { AuthorizationHeader } from './header';
 import { HeaderName, stringifyAuthorizationHeader } from './header';
+import { BEARER_TOKEN_HEADERS } from './token/constants';
 import { markInstanceof } from './utils';
 
 export const CLIENT_INSTANCE = Symbol.for('hapic/Client');
 
 export class Client implements IClient {
-    public defaults : RequestBaseOptions;
+    public defaults : Omit<ClientOptions, 'transport'>;
 
     protected headers : Headers;
 
@@ -58,7 +59,11 @@ export class Client implements IClient {
     // ---------------------------------------------------------------------------------
 
     constructor(input: ClientOptionsInput = {}) {
-        const { transport, ...options } = input || {};
+        const {
+            transport,
+            bearerToken,
+            ...options
+        } = (input || {}) as ClientOptionsInput & Pick<RequestBaseOptions, 'bearerToken'>;
 
         if (typeof transport !== 'undefined' && !isTransport(transport)) {
             throw new TypeError('Invalid transport: expected an object with a dispatch(request): Promise<Response> method.');
@@ -89,10 +94,14 @@ export class Client implements IClient {
      */
     public toOptions(): ClientOptions {
         const output : Record<string, any> = {};
-        const keys = Object.keys(this.defaults) as (keyof RequestBaseOptions)[];
+        const keys = Object.keys(this.defaults) as (keyof Omit<ClientOptions, 'transport'>)[];
 
         for (const key of keys) {
-            output[key] = copyShallow(this.defaults[key]);
+            // a bearer token is a per-request option, never a default
+            // (also when one was assigned untyped).
+            if ((key as string) !== 'bearerToken') {
+                output[key] = copyShallow(this.defaults[key]);
+            }
         }
 
         return {
@@ -307,8 +316,10 @@ export class Client implements IClient {
                 timeout,
                 signal,
                 errorTransform,
+                bearerToken,
+                [BEARER_TOKEN_HEADERS]: bearerTokenHeaders,
                 ...transportRequest
-            } = options;
+            } = options as RequestOptions<RT> & { [BEARER_TOKEN_HEADERS]?: Record<string, string> };
 
             signals = resolveRequestSignals({ signal, timeout });
 

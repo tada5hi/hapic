@@ -36,14 +36,15 @@ export class DeviceAuthorizationAPI extends BaseAPI {
 
         extendClientAuthenticationParameters(parameters, this.options);
 
-        const { data } = await this.client.post(
-            this.options.deviceAuthorizationEndpoint || '/device_authorization',
-            buildURLSearchParamsForTokenAPIRequest(parameters),
-            buildRequestOptionsForTokenAPIRequest(
+        const { data } = await this.call({
+            ...buildRequestOptionsForTokenAPIRequest(
                 buildRequestTransformersForTokenAPIRequest(this.client, this.options, parameters, options),
                 options,
             ),
-        );
+            method: 'POST',
+            url: this.options.deviceAuthorizationEndpoint || '/device_authorization',
+            body: buildURLSearchParamsForTokenAPIRequest(parameters),
+        });
 
         const response : DeviceAuthorizationResponse = {
             device_code: data.device_code,

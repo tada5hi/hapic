@@ -26,6 +26,8 @@ Group endpoints into a class that holds a `client` and calls through it. `hapic`
 | `setOptions(options?)` | Replace the options object (`{}` when omitted). |
 | `setOption(key, value)` | Set one option on the held options object. |
 | `withBaseURL(url?)` *(protected)* | `{ baseURL: url }` when `url` is set, else `{}` — spread it into request options to target a different host. |
+| `call(options)` *(protected)* | `this.client.request(options)`, rejecting any status outside `200`–`299` (`3xx` included). See [Calls that reject a redirect](#calls-that-reject-a-redirect). |
+| `createError(options, response)` *(protected)* | The error `call` throws, for a response you refuse yourself (e.g. a `200` with an error body). |
 
 The options object is held by reference: pass the **same** object to every domain API of your client so a `setOption` on one is visible to all of them.
 
@@ -56,6 +58,30 @@ export class UserAPI extends BaseAPI {
 ::: tip Always route through `this.client`
 Domain methods should never call `fetch` directly — going through `this.client` means they inherit your hooks, transformers, auth header, and proxy settings for free.
 :::
+
+## Calls that reject a redirect
+
+The client rejects `4xx` and `5xx`; with `redirect: 'manual'` a `3xx` resolves. `call` rejects every status outside `200`–`299` with an `HttpResponseError` that keeps the response and names the absolute request URL (the response URL, else the request URL resolved against the request's or the client's base URL). The error goes through the request's `errorTransform`, else the client's, else `stripClientError`; if the transform throws, the stripped error is thrown. The `responseError` hooks do not run for an error `call` throws (they run only for a `4xx`/`5xx` the client throws itself), so a refresh-and-retry hook does not see a `3xx`.
+
+```typescript
+import { BaseAPI } from 'hapic';
+import type { RequestOptions } from 'hapic';
+
+export class PostAPI extends BaseAPI {
+    async publish(id: string, token?: string) {
+        const options : RequestOptions = { method: 'POST', url: `posts/${id}/publish`, bearerToken: token };
+        const response = await this.call<{ error?: { code: string } }>(options);
+
+        if (response.data?.error) {
+            throw this.createError(options, response); // a refusal sent with 200
+        }
+
+        return response.data;
+    }
+}
+```
+
+Together with [`createBearerTokenHook`](/guide/headers#a-bearer-token-for-the-api-origins-only) and `redirect: 'manual'`, a token never follows a redirect to another host. The per-request `bearerToken` option passes a caller's token to the hook.
 
 ## The client class
 

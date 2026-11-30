@@ -6,7 +6,7 @@
  */
 
 import type { RequestBaseOptions, RequestTransformer } from 'hapic';
-import { isHttpResponseError } from 'hapic';
+import { isHttpResponseError, isObject } from 'hapic';
 import type { JwtPayload } from '../../types';
 
 import { BaseAPI } from '../base';
@@ -48,10 +48,12 @@ const DEVICE_CODE_POLL_INTERVAL = 5;
 const DEVICE_CODE_POLL_SLOW_DOWN = 5;
 
 export class TokenAPI extends BaseAPI {
-    async createWithRefreshToken(
-        parameters: Omit<TokenRefreshTokenGrantParameters, 'grant_type'>,
+    async createWithRefreshToken<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: Omit<TokenRefreshTokenGrantParameters, 'grant_type'> & EXTENSION,
         options?: TokenBaseOptions,
-    ) {
+    ): Promise<TokenGrantResponse> {
         return this.create({
             grant_type: 'refresh_token',
             ...parameters,
@@ -61,7 +63,7 @@ export class TokenAPI extends BaseAPI {
     async createWithClientCredentials(
         parameters: Omit<TokenClientCredentialsGrantParameters, 'grant_type'> = {},
         options: TokenBaseOptions = {},
-    ) {
+    ): Promise<TokenGrantResponse> {
         return this.create({
             grant_type: 'client_credentials',
             ...parameters,
@@ -71,15 +73,17 @@ export class TokenAPI extends BaseAPI {
     async createWithPassword(
         parameters: Omit<TokenPasswordGrantParameters, 'grant_type'>,
         options: TokenBaseOptions = {},
-    ) {
+    ): Promise<TokenGrantResponse> {
         return this.create({
             grant_type: 'password',
             ...parameters,
         }, options);
     }
 
-    async createWithAuthorizationCode(
-        parameters: Omit<TokenAuthorizationCodeGrantParameters, 'grant_type'>,
+    async createWithAuthorizationCode<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: Omit<TokenAuthorizationCodeGrantParameters, 'grant_type'> & EXTENSION,
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
         return this.create({
@@ -91,7 +95,7 @@ export class TokenAPI extends BaseAPI {
     async createWithRobotCredentials(
         parameters: Omit<TokenRobotCredentialsGrantParameters, 'grant_type'>,
         options: TokenBaseOptions = {},
-    ) {
+    ): Promise<TokenGrantResponse> {
         return this.create({
             grant_type: 'robot_credentials',
             ...parameters,
@@ -101,11 +105,13 @@ export class TokenAPI extends BaseAPI {
     async createWithDeviceCode<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
     >(
-        parameters: TokenDeviceCodeParameters<EXTENSION>,
+        parameters: TokenDeviceCodeParameters<EXTENSION> & { device_code: string },
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
         // an EXTENSION key may narrow device_code (always to a subtype),
-        // which TypeScript cannot relate for a generic EXTENSION
+        // which TypeScript cannot relate for a generic EXTENSION; the
+        // intersection with device_code keeps a non-generic override
+        // (e.g. Authup's) assignable
         return this.create({
             ...parameters,
             grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
@@ -186,7 +192,7 @@ export class TokenAPI extends BaseAPI {
             await wait(interval * 1000, options.signal);
 
             try {
-                return await this.createWithDeviceCode(
+                return await this.createWithDeviceCode<EXTENSION>(
                     this.pickDeviceCodeGrantParameters(parameters),
                     { ...options },
                 );
@@ -209,6 +215,13 @@ export class TokenAPI extends BaseAPI {
     // ------------------------------------------------------------------
 
     /**
+     * Request a token with the given grant.
+     *
+     * Fields of the answer beyond the specification (e.g. TikTok's `open_id`,
+     * Instagram's `user_id`) are kept as they are at runtime, untyped; a
+     * subclass narrows the return type for its provider. The specified fields
+     * are kept only with a valid type (`scope` only as a string).
+     *
      * @throws Error
      * @param parameters
      * @param options
@@ -221,19 +234,30 @@ export class TokenAPI extends BaseAPI {
 
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        const { data } = await this.client.post(
-            (this.options.tokenEndpoint || '/token'),
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        const { data } = await this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.tokenEndpoint || '/token',
+            body: urlSearchParams,
+        });
 
-        const tokenResponse: TokenGrantResponse = {
+        const tokenResponse: TokenGrantResponse & Record<string, unknown> = {
+            ...(isObject(data) ? data : {}),
             access_token: data.access_token,
             expires_in: data.expires_in,
             token_type: data.token_type || 'Bearer',
         };
 
-        if (data.refresh_token) {
+        // The spread keeps extra fields; the typed ones below are kept only when valid.
+        delete tokenResponse.refresh_token;
+        delete tokenResponse.refresh_token_expires_in;
+        delete tokenResponse.id_token;
+        delete tokenResponse.mac_key;
+        delete tokenResponse.mac_algorithm;
+        delete tokenResponse.issued_token_type;
+        delete tokenResponse.scope;
+
+        if (typeof data.refresh_token === 'string' && data.refresh_token.length > 0) {
             tokenResponse.refresh_token = data.refresh_token;
         }
 
@@ -257,20 +281,27 @@ export class TokenAPI extends BaseAPI {
             tokenResponse.issued_token_type = data.issued_token_type;
         }
 
+        if (typeof data.scope === 'string') {
+            tokenResponse.scope = data.scope;
+        }
+
         return tokenResponse;
     }
 
-    async revoke(
-        parameters: TokenRevokeParameters = {},
+    async revoke<
+        EXTENSION extends TokenExtensionParameters = Record<never, never>,
+    >(
+        parameters: TokenRevokeParameters & EXTENSION = {} as TokenRevokeParameters & EXTENSION,
         options: TokenBaseOptions = {},
     ) {
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        return this.client.post(
-            (this.options.revocationEndpoint || '/token/revoke'),
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        return this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.revocationEndpoint || '/token/revoke',
+            body: urlSearchParams,
+        });
     }
 
     async introspect<T extends JwtPayload>(
@@ -279,11 +310,12 @@ export class TokenAPI extends BaseAPI {
     ): Promise<T> {
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        const { data } = await this.client.post(
-            this.options.introspectionEndpoint || '/token/introspect',
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        const { data } = await this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.introspectionEndpoint || '/token/introspect',
+            body: urlSearchParams,
+        });
 
         return data;
     }
@@ -319,7 +351,7 @@ export class TokenAPI extends BaseAPI {
         EXTENSION extends TokenExtensionParameters,
     >(
         parameters: TokenDeviceCodePollParameters<EXTENSION>,
-    ) : TokenDeviceCodeParameters<EXTENSION> {
+    ) : TokenDeviceCodeParameters<EXTENSION> & { device_code: string } {
         const {
             interval,
             expires_in,
@@ -329,7 +361,7 @@ export class TokenAPI extends BaseAPI {
             ...output
         } = parameters;
 
-        return output as TokenDeviceCodeParameters<EXTENSION>;
+        return output as TokenDeviceCodeParameters<EXTENSION> & { device_code: string };
     }
 
     // ------------------------------------------------------------------

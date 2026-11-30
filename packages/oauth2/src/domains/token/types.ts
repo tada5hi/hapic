@@ -240,7 +240,7 @@ export type TokenGrantResponse = {
      */
     issued_token_type?: string,
 
-    scope?: string
+    scope?: string,
 };
 
 // ------------------------------------------------------------------

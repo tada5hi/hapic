@@ -16,6 +16,7 @@ export * from './constants';
 export * from './error';
 export * from './header';
 export * from './module';
+export * from './token';
 export * from './instance';
 export * from './registry';
 export type { ClientRegistry, ClientRegistryOptions } from './types';

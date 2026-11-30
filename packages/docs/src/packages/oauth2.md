@@ -118,6 +118,17 @@ const refreshed = await client.token.createWithRefreshToken({
 });
 ```
 
+Providers that deviate from RFC 6749 are served by extension parameters and extra answer fields. `createWithAuthorizationCode`, `createWithRefreshToken` and `revoke` send keys beyond the RFC as given (their type is inferred from the object), for example TikTok's `client_key` in place of `client_id`. The token answer keeps every field the server sends next to the known ones, so `open_id`, `user_id` or `refresh_expires_in` reach you as `token.open_id`; `token_type` defaults to `Bearer`. The known optional fields are kept only with their type and dropped otherwise: `refresh_token` as a non-empty string, `refresh_token_expires_in` as a number, `id_token`, `mac_key`, `mac_algorithm`, `issued_token_type` and `scope` as strings. The grant methods resolve with `TokenGrantResponse`, which has no index signature, so such fields are untyped there: read them through a cast, or type them in a subclass of `TokenAPI` that overrides the grant method with a narrower return type.
+
+```typescript
+const token = await client.token.createWithAuthorizationCode<{ client_key: string }>({
+    code,
+    client_key: 'key',
+});
+
+const { open_id } = token as typeof token & { open_id?: string };
+```
+
 ### Token exchange
 
 RFC 8693 trades a token for another one, e.g. a user's access token for a token of another audience. `TokenTypeIdentifier` holds the token type URIs (`ACCESS_TOKEN`, `REFRESH_TOKEN`, `ID_TOKEN`, `SAML1`, `SAML2`, `JWT`).
@@ -166,6 +177,8 @@ const token = await client.token.pollWithDeviceCode({
 const claims = await client.token.introspect({ token: token.access_token });
 await client.token.revoke({ token: token.access_token });
 ```
+
+With `redirect: 'manual'` on the request options, a `3xx` from any endpoint (token, revocation, introspection, userinfo, device authorization) rejects with an `HttpResponseError` (passed through `errorTransform`, else `stripClientError`) and is not followed; the default `redirect: 'follow'` keeps fetch's behaviour.
 
 ## Userinfo
 
