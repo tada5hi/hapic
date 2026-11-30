@@ -6,6 +6,7 @@
  */
 
 import type { ErrorTransformer } from '../error/types';
+import type { BearerToken } from '../token';
 import type { ProxyOptions } from '../types';
 import type { ResponseType } from '../constants';
 import type { ResponseTransformer } from '../response';
@@ -92,6 +93,15 @@ export type RequestBaseOptions<R extends `${ResponseType}` = `${ResponseType.JSO
      * default: undefined
      */
     onUploadProgress?: UploadProgressListener,
+    /**
+     * The bearer token for this request, read only by a bearer token hook
+     * (createBearerTokenHook), which prefers it over its options' token and
+     * sends it only to the API origins. Never sent by the base client itself
+     * and never passed to the transport.
+     *
+     * default: undefined
+     */
+    token?: BearerToken,
     /**
      * Proxy agent configuration (Node.js only).
      */

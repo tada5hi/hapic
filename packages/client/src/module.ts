@@ -307,6 +307,7 @@ export class Client implements IClient {
                 timeout,
                 signal,
                 errorTransform,
+                token,
                 ...transportRequest
             } = options;
 

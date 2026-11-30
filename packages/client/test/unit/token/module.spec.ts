@@ -1,0 +1,217 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import type { BearerToken, TransportRequest } from '../../../src';
+import {
+    Client,
+    HookName,
+    MemoryTransport,
+    createBearerTokenHook,
+} from '../../../src';
+
+function setup(
+    options: { token?: BearerToken },
+    extra: { origins?: () => (string | undefined)[], headers?: () => Record<string, string> } = {},
+) {
+    const transport = new MemoryTransport();
+    const client = new Client({ baseURL: 'https://api.example.com/v1/', transport });
+
+    client.on(HookName.REQUEST, createBearerTokenHook({
+        options,
+        origins: extra.origins ?? (() => [client.getBaseURL(), 'https://upload.example.com/x']),
+        headers: extra.headers,
+    }));
+
+    const header = (index: number, name: string) => (
+        (transport.requests[index] as TransportRequest).headers as Headers
+    ).get(name);
+
+    return {
+        client,
+        transport,
+        header,
+    };
+}
+
+describe('src/token', () => {
+    it('should send the options token to the API origin', async () => {
+        const { client, header } = setup({ token: 'abc' });
+
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBe('Bearer abc');
+    });
+
+    it('should resolve a token function on every request', async () => {
+        let count = 0;
+        const { client, header } = setup({ token: async () => `t${++count}` });
+
+        await client.get('videos');
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBe('Bearer t1');
+        expect(header(1, 'authorization')).toBe('Bearer t2');
+    });
+
+    it('should read the options object by reference', async () => {
+        const options : { token?: BearerToken } = {};
+        const { client, header } = setup(options);
+
+        await client.get('videos');
+        options.token = 'later';
+        await client.get('videos');
+        delete options.token;
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBeNull();
+        expect(header(1, 'authorization')).toBe('Bearer later');
+        expect(header(2, 'authorization')).toBeNull();
+    });
+
+    it('should prefer the per-request token over the options token', async () => {
+        const { client, header } = setup({ token: 'default' });
+
+        await client.get('videos', { token: 'call' });
+        await client.get('videos', { token: () => 'fn' });
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBe('Bearer call');
+        expect(header(1, 'authorization')).toBe('Bearer fn');
+        expect(header(2, 'authorization')).toBe('Bearer default');
+    });
+
+    it('should keep concurrent per-request tokens apart', async () => {
+        const transport = new MemoryTransport({
+            fetch: async (request) => {
+                await new Promise((resolve) => {
+                    setTimeout(resolve, request.url.endsWith('a') ? 20 : 0);
+                });
+
+                return { body: { auth: (request.headers as Headers).get('authorization') } };
+            },
+        });
+        const options : { token?: BearerToken } = { token: 'default' };
+        const client = new Client({ baseURL: 'https://api.example.com/', transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({ options, origins: () => [client.getBaseURL()] }));
+
+        const [a, b] = await Promise.all([
+            client.get('a', {
+                token: async () => {
+                    await new Promise((resolve) => {
+                        setTimeout(resolve, 10);
+                    });
+
+                    return 'user-a';
+                },
+            }),
+            client.get('b', { token: 'user-b' }),
+        ]);
+
+        expect(a.data).toEqual({ auth: 'Bearer user-a' });
+        expect(b.data).toEqual({ auth: 'Bearer user-b' });
+        expect(options.token).toBe('default');
+    });
+
+    it('should send no token to a foreign origin, also not a per-request one', async () => {
+        const { client, header } = setup({ token: 'abc' }, { headers: () => ({ 'x-api-key': 'k' }) });
+
+        await client.get('https://evil.example.com/videos');
+        await client.get('https://evil.example.com/videos', { token: 'call' });
+        await client.get('http://api.example.com/v1/videos');
+
+        for (let i = 0; i < 3; i++) {
+            expect(header(i, 'authorization')).toBeNull();
+            expect(header(i, 'x-api-key')).toBeNull();
+        }
+    });
+
+    it('should send the token to every listed origin', async () => {
+        const { client, header } = setup({ token: 'abc' });
+
+        await client.put('https://upload.example.com/session?id=1', 'x');
+
+        expect(header(0, 'authorization')).toBe('Bearer abc');
+    });
+
+    it('should send no token for a relative URL without base URL', async () => {
+        const transport = new MemoryTransport();
+        const client = new Client({ transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({
+            options: { token: 'abc' },
+            origins: () => [client.getBaseURL(), 'not a url'],
+        }));
+
+        await client.get('videos');
+
+        expect((transport.requests[0]!.headers as Headers).get('authorization')).toBeNull();
+    });
+
+    it('should keep an own Authorization header and still add the extra headers', async () => {
+        const { client, header } = setup({ token: 'abc' }, { headers: () => ({ 'x-api-key': 'k' }) });
+
+        await client.get('videos', { headers: { Authorization: 'Basic Zm9v' } });
+        await client.get('videos', { headers: { authorization: 'Bearer own' }, token: 'call' });
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBe('Basic Zm9v');
+        expect(header(0, 'x-api-key')).toBe('k');
+        expect(header(1, 'authorization')).toBe('Bearer own');
+        expect(header(2, 'authorization')).toBe('Bearer abc');
+        expect(header(2, 'x-api-key')).toBe('k');
+    });
+
+    it('should keep an Authorization header set on the client', async () => {
+        const { client, header } = setup({ token: 'abc' });
+
+        client.setAuthorizationHeader({ type: 'Bearer', token: 'client' });
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBe('Bearer client');
+    });
+
+    it('should keep an extra header the request sets itself', async () => {
+        const { client, header } = setup({}, { headers: () => ({ 'x-api-key': 'k' }) });
+
+        await client.get('videos', { headers: { 'x-api-key': 'own' } });
+
+        expect(header(0, 'x-api-key')).toBe('own');
+        expect(header(0, 'authorization')).toBeNull();
+    });
+
+    it('should send no header for an empty token', async () => {
+        const { client, header } = setup({ token: '' });
+
+        await client.get('videos');
+        await client.get('videos', { token: async () => '' });
+
+        expect(header(0, 'authorization')).toBeNull();
+        expect(header(1, 'authorization')).toBeNull();
+    });
+
+    it('should reject the request when the token function throws', async () => {
+        const { client, transport } = setup({
+            token: () => {
+                throw new Error('no token');
+            },
+        });
+
+        await expect(client.get('videos')).rejects.toThrow('no token');
+        expect(transport.requests).toHaveLength(0);
+    });
+
+    it('should never pass the token option to the transport', async () => {
+        const { client, transport } = setup({});
+
+        await client.get('videos', { token: 'call' });
+        await client.get('https://evil.example.com/', { token: 'call' });
+
+        expect(transport.requests[0]).not.toHaveProperty('token');
+        expect(transport.requests[1]).not.toHaveProperty('token');
+    });
+});
