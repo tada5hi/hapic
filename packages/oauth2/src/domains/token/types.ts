@@ -95,15 +95,14 @@ export type TokenTokenExchangeActorParameters = {
 };
 
 /**
- * Token exchange request without the grant type (RFC 8693 2.1).
- *
- * EXTENSION types parameters the authorization server defines
- * beyond RFC 8693; `createWithTokenExchange` infers it from the
- * object passed.
+ * The named keys of an extension; none for an open record, so its
+ * index signature does not replace every specified parameter.
  */
-export type TokenTokenExchangeParameters<
-    EXTENSION extends TokenExtensionParameters = Record<never, never>,
-> = {
+type ExtensionKeys<EXTENSION extends TokenExtensionParameters> = string extends keyof EXTENSION ?
+    never :
+    keyof EXTENSION;
+
+type TokenTokenExchangeBaseParameters = {
     /**
      * Token representing the party on whose behalf the request is made.
      */
@@ -128,7 +127,21 @@ export type TokenTokenExchangeParameters<
      * An array is joined with spaces.
      */
     scope?: string | string[],
-} & TokenTokenExchangeActorParameters &
+};
+
+/**
+ * Token exchange request without the grant type (RFC 8693 2.1).
+ *
+ * EXTENSION types parameters the authorization server defines
+ * beyond RFC 8693; `createWithTokenExchange` infers it from the
+ * object passed. An EXTENSION key replaces the parameter of the
+ * same name, e.g. `audience: string` for a server that accepts
+ * exactly one audience.
+ */
+export type TokenTokenExchangeParameters<
+    EXTENSION extends TokenExtensionParameters = Record<never, never>,
+> = Omit<TokenTokenExchangeBaseParameters, ExtensionKeys<NoInfer<EXTENSION>>> &
+    TokenTokenExchangeActorParameters &
     ClientAuthenticationParameters &
     EXTENSION;
 

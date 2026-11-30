@@ -284,6 +284,8 @@ console.log(token);
 
 `createWithTokenExchange` (RFC 8693) trades a token for another one, e.g. a user's access token for a token of another audience. `TokenTypeIdentifier` holds the token type URIs (`ACCESS_TOKEN`, `REFRESH_TOKEN`, `ID_TOKEN`, `SAML1`, `SAML2`, `JWT`).
 
+A key of the extension type replaces the parameter of the same name, so a server that accepts exactly one audience can type `TokenTokenExchangeParameters<{ audience: string }>`.
+
 ```typescript
 import { TokenTypeIdentifier } from '@hapic/oauth2';
 

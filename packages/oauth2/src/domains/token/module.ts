@@ -124,8 +124,10 @@ export class TokenAPI extends BaseAPI {
         parameters: TokenTokenExchangeParameters<EXTENSION>,
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
+        // an EXTENSION key may narrow a specified parameter
+        // (e.g. audience), which the generic type cannot prove
         return this.create({
-            ...parameters,
+            ...(parameters as TokenTokenExchangeParameters<TokenExtensionParameters>),
             grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
         }, options);
     }

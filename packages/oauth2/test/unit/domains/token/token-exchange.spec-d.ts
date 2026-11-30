@@ -27,6 +27,31 @@ describe('src/domains/token (token exchange types)', () => {
         expectTypeOf(api.createWithTokenExchange).toBeCallableWith({ subject_token: 'subject' });
     });
 
+    it('should let an extension narrow the audience', () => {
+        type Parameters = TokenTokenExchangeParameters<{ audience: string }>;
+
+        expectTypeOf<Parameters['audience']>().toEqualTypeOf<string>();
+
+        const parameters : Parameters = {
+            subject_token: 'subject',
+            subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+            // @ts-expect-error the extension allows a single audience only
+            audience: ['a', 'b'],
+        };
+
+        expectTypeOf(parameters).not.toBeAny();
+    });
+
+    it('should infer the extension from the object passed', () => {
+        const api = new TokenAPI();
+
+        expectTypeOf(api.createWithTokenExchange).toBeCallableWith({
+            subject_token: 'subject',
+            subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+            cap: 'foo',
+        });
+    });
+
     it('should keep the other grants strict', () => {
         const parameters : TokenGrantParameters = {
             grant_type: 'password',
