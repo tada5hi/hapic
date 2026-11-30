@@ -178,6 +178,8 @@ const claims = await client.token.introspect({ token: token.access_token });
 await client.token.revoke({ token: token.access_token });
 ```
 
+With `redirect: 'manual'` on the request options, a `3xx` from any endpoint (token, revocation, introspection, userinfo, device authorization) rejects with an `HttpResponseError` (passed through `errorTransform`, else `stripClientError`) and is not followed; the default `redirect: 'follow'` keeps fetch's behaviour.
+
 ## Userinfo
 
 `userInfo.get()` accepts a bearer token string, a full header string, or an [`AuthorizationHeader`](/guide/headers#the-authorizationheader-type) descriptor:

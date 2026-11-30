@@ -234,11 +234,12 @@ export class TokenAPI extends BaseAPI {
 
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        const { data } = await this.client.post(
-            (this.options.tokenEndpoint || '/token'),
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        const { data } = await this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.tokenEndpoint || '/token',
+            body: urlSearchParams,
+        });
 
         const tokenResponse: TokenGrantResponse & Record<string, unknown> = {
             ...(isObject(data) ? data : {}),
@@ -295,11 +296,12 @@ export class TokenAPI extends BaseAPI {
     ) {
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        return this.client.post(
-            (this.options.revocationEndpoint || '/token/revoke'),
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        return this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.revocationEndpoint || '/token/revoke',
+            body: urlSearchParams,
+        });
     }
 
     async introspect<T extends JwtPayload>(
@@ -308,11 +310,12 @@ export class TokenAPI extends BaseAPI {
     ): Promise<T> {
         const urlSearchParams = this.buildURLSearchParams(parameters);
 
-        const { data } = await this.client.post(
-            this.options.introspectionEndpoint || '/token/introspect',
-            urlSearchParams,
-            this.buildRequestOptions(parameters, options),
-        );
+        const { data } = await this.call({
+            ...this.buildRequestOptions(parameters, options),
+            method: 'POST',
+            url: this.options.introspectionEndpoint || '/token/introspect',
+            body: urlSearchParams,
+        });
 
         return data;
     }

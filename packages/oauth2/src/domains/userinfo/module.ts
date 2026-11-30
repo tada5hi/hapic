@@ -51,10 +51,11 @@ export class UserInfoAPI extends BaseAPI {
             requestOptions.timeout = options.timeout;
         }
 
-        const { data } = await this.client.get(
-            (this.options.userinfoEndpoint || '/userinfo'),
-            requestOptions,
-        );
+        const { data } = await this.call({
+            ...requestOptions,
+            method: 'GET',
+            url: this.options.userinfoEndpoint || '/userinfo',
+        });
 
         return data;
     }
