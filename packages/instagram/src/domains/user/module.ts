@@ -6,6 +6,7 @@
  */
 
 import { MethodName } from 'hapic';
+import { InstagramError, InstagramErrorCode } from '../../error';
 import { BaseAPI } from '../base';
 import type { RequestCallOptions } from '../types';
 import type { InstagramUser, PublishingLimit, PublishingLimitQuery } from './types';
@@ -58,7 +59,10 @@ export class UserAPI extends BaseAPI {
         const limit = response.data?.data?.[0];
 
         if (!limit) {
-            throw new Error('The content publishing limit answer holds no entry.');
+            throw new InstagramError({
+                code: InstagramErrorCode.PUBLISHING_LIMIT_MISSING,
+                message: 'The content publishing limit answer holds no entry.',
+            });
         }
 
         return limit;

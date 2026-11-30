@@ -5,7 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { HeaderName, MemoryTransport } from 'hapic';
+import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
+import type { InstagramTokenAnswer } from '../../src';
 import {
     INSTAGRAM_AUTHORIZATION_ENDPOINT,
     INSTAGRAM_GRAPH_URL,
@@ -16,10 +17,10 @@ import {
     isClient,
 } from '../../src';
 
-function createTransport(body: unknown) {
+function createTransport(body: unknown, status = 200) {
     return new MemoryTransport({
         fetch: () => ({
-            status: 200,
+            status,
             headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
             body: body as any,
         }),
@@ -70,7 +71,10 @@ describe('src/instance', () => {
         });
         const client = new InstagramClient({ request: { transport }, oauth2 });
 
-        const token = await client.oauth2.token.createWithAuthorizationCode({ code: 'c' });
+        const token = await client.oauth2.token.createWithAuthorizationCode<
+            Record<never, never>,
+            InstagramTokenAnswer
+        >({ code: 'c' });
 
         expect(token.access_token).toBe('short');
         expect(token.user_id).toBe('17841');
@@ -91,9 +95,26 @@ describe('src/instance', () => {
         const transport = createTransport({ access_token: 'short', user_id: 17841 });
         const client = new InstagramClient({ request: { transport }, oauth2 });
 
-        const token = await client.oauth2.token.createWithAuthorizationCode({ code: 'c' });
+        const token = await client.oauth2.token.createWithAuthorizationCode<
+            Record<never, never>,
+            InstagramTokenAnswer
+        >({ code: 'c' });
 
         expect(token.access_token).toBe('short');
         expect(token.user_id).toBe(17841);
+    });
+    it('should keep the client secret out of a failed code exchange', async () => {
+        const transport = createTransport({ error_message: 'bad code' }, 400);
+        const client = new InstagramClient({
+            request: { transport },
+            oauth2: { ...oauth2, clientSecret: 'the-secret' },
+        });
+
+        const error = await client.oauth2.token.createWithAuthorizationCode({ code: 'c' }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(400);
+        expect(error.message).not.toContain('the-secret');
+        expect(JSON.stringify(error)).not.toContain('the-secret');
     });
 });

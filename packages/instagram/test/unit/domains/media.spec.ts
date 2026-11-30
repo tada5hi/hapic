@@ -79,10 +79,10 @@ describe('src/domains/media', () => {
         const { transport, client } = setup({ data: [] });
 
         await client.media.getMany('178', {
-            fields: ['id'], 
-            after: 'a', 
-            before: 'b', 
-            since: 1, 
+            fields: ['id'],
+            after: 'a',
+            before: 'b',
+            since: 1,
             until: 2,
         });
 

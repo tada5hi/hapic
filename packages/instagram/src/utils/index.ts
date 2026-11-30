@@ -8,3 +8,4 @@
 export * from './oauth';
 export * from './redact';
 export * from './token';
+export * from './types';

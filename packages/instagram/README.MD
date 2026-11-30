@@ -110,6 +110,7 @@ const client = createClient({
 ## OAuth and tokens
 
 ```typescript
+import type { InstagramTokenAnswer } from '@hapic/instagram';
 import { InstagramScope, createClient } from '@hapic/instagram';
 
 const client = createClient({
@@ -127,7 +128,10 @@ const url = client.oauth2.authorize.buildURL({
 });
 
 // 2. in the callback, exchange the code for a short-lived token
-const short = await client.oauth2.token.createWithAuthorizationCode({ code: 'code-from-callback' });
+const short = await client.oauth2.token.createWithAuthorizationCode<
+    Record<never, never>,
+    InstagramTokenAnswer
+>({ code: 'code-from-callback' });
 
 // 3. trade it for a long-lived token
 const long = await client.longLivedToken.exchange({
@@ -146,7 +150,7 @@ const refreshed = await client.longLivedToken.refresh({ access_token: long.acces
 | Long-lived token | `longLivedToken.exchange({ access_token, client_secret })` | `GET access_token?grant_type=ig_exchange_token&client_secret=...&access_token=...` |
 | Refresh | `longLivedToken.refresh({ access_token })` | `GET refresh_access_token?grant_type=ig_refresh_token&access_token=...` |
 
-- The code exchange answers `{ data: [{ access_token, user_id, permissions }] }`; the client unwraps the first entry (`unwrapTokenAnswer`), and an older unwrapped answer passes as it is. `@hapic/oauth2` keeps the extra fields, so `short.user_id` is there, typed `unknown`.
+- The code exchange answers `{ data: [{ access_token, user_id, permissions }] }`; the client unwraps the first entry (`unwrapTokenAnswer`), and an older unwrapped answer passes as it is. `@hapic/oauth2` keeps the extra fields; pass `InstagramTokenAnswer` as the second type argument to type them, so `short.user_id` is `string | number | undefined`.
 - `exchange` and `refresh` resolve `{ access_token, token_type, expires_in }` (`LongLivedToken`). They run on the inner OAuth client, so `options.token` is not attached, and a thrown error carries the URL without its query string.
 - `InstagramScope` holds `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments` and `instagram_business_manage_messages`. Instagram accepts the scopes comma- or space-separated; an array is joined with spaces by `@hapic/oauth2`.
 - The client does not store tokens: put the long-lived token into `options.token` yourself.
@@ -168,7 +172,7 @@ const limit = await client.user.getPublishingLimit(me.user_id!);
 
 - `fields` defaults to `['user_id', 'username']` and is sent comma-joined.
 - `since` is a Unix timestamp in seconds within the last 24 hours.
-- An answer without an entry rejects with a plain `Error`.
+- An answer without an entry rejects with an `InstagramError` (`isInstagramError`), code `InstagramErrorCode.PUBLISHING_LIMIT_MISSING`.
 
 ## Publishing a Reel
 
@@ -259,7 +263,8 @@ try {
 - A provider failure (any status outside 200 to 299, a `3xx` included) rejects with `hapic`'s `HttpResponseError`; `error.response` keeps the status and the decoded body, so you decide whether a status means refused or unknown.
 - A request without an answer (connection failure, abort, `timeout`) rejects with a `NetworkError`.
 - By default a thrown error keeps no request headers or body (`stripClientError`); the long-lived token calls also drop the query string from `error.request.url` and from the message.
-- Import the guards from `hapic`. See [Error Handling](https://hapic.tada5hi.net/guide/errors).
+- A client-side refusal (a publishing limit answer without an entry) rejects with an `InstagramError`; `isInstagramError` guards it.
+- Import the other guards from `hapic`. See [Error Handling](https://hapic.tada5hi.net/guide/errors).
 
 ## API
 
@@ -275,10 +280,11 @@ try {
 | `BaseAPI` | class | The base of the domain classes. |
 | `ContainerStatus`, `InstagramScope` | enums | Status codes and OAuth scopes. |
 | `INSTAGRAM_GRAPH_URL`, `INSTAGRAM_GRAPH_VERSION`, `INSTAGRAM_AUTHORIZATION_ENDPOINT`, `INSTAGRAM_TOKEN_ENDPOINT` | constants | The defaults. |
-| `INSTAGRAM_CLIENT_INSTANCE` | symbol | The marker `isClient` checks for. |
-| `unwrapTokenAnswer`, `createTokenHook`, `redactClientError` | functions | The code exchange unwrapping, the token hook and the error redaction the client uses. |
+| `INSTAGRAM_CLIENT_INSTANCE`, `INSTAGRAM_ERROR_INSTANCE` | symbols | The markers `isClient` and `isInstagramError` check for. |
+| `unwrapTokenAnswer` | function | The code exchange unwrapping the inner OAuth client uses. |
+| `InstagramError`, `isInstagramError`, `InstagramErrorCode` | class, function, enum | Client-side refusals. |
 | `Config`, `ConfigInput`, `Options`, `TokenProvider` | types | Client configuration. |
-| `LongLivedToken`, `LongLivedTokenExchangeInput`, `LongLivedTokenRefreshInput` | types | Long-lived tokens. |
+| `InstagramTokenAnswer`, `LongLivedToken`, `LongLivedTokenExchangeInput`, `LongLivedTokenRefreshInput` | types | The code exchange's extra fields, long-lived tokens. |
 | `InstagramUser`, `PublishingLimit`, `PublishingLimitQuery` | types | User reads. |
 | `ReelContainerInput`, `ContainerStatusAnswer`, `Media`, `MediaListQuery`, `MediaListResponse` | types | Reels and media. |
 | `RequestCallOptions`, `BaseAPIContext` | types | The last parameter of every method (`signal`, `timeout`) and the domain context. |

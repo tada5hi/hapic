@@ -15,9 +15,9 @@ function setup(status = 200) {
             headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
             body: status === 200 ?
                 {
-                    access_token: 'long', 
-                    token_type: 'bearer', 
-                    expires_in: 5184000, 
+                    access_token: 'long',
+                    token_type: 'bearer',
+                    expires_in: 5184000,
                 } :
                 { error: { message: 'bad' } },
         }),
@@ -51,9 +51,9 @@ describe('src/domains/long-lived-token', () => {
         const url = new URL(request.url);
 
         expect(token).toEqual({
-            access_token: 'long', 
-            token_type: 'bearer', 
-            expires_in: 5184000, 
+            access_token: 'long',
+            token_type: 'bearer',
+            expires_in: 5184000,
         });
         expect(request.method).toBe('GET');
         expect(url.origin + url.pathname).toBe(`${INSTAGRAM_GRAPH_URL}access_token`);
@@ -103,5 +103,22 @@ describe('src/domains/long-lived-token', () => {
 
         expect(error.message).not.toContain('long-token');
         expect(error.request.url).not.toContain('long-token');
+    });
+    it('should keep the secrets out of a thrown redirect error', async () => {
+        const { client } = setup(302);
+
+        const error = await client.longLivedToken.exchange({
+            access_token: 'short-token',
+            client_secret: 'the-secret',
+        }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(302);
+        expect(error.request.url).toBe(`${INSTAGRAM_GRAPH_URL}access_token`);
+        expect(error.message).toContain(`(GET ${INSTAGRAM_GRAPH_URL}access_token)`);
+        expect(error.message).not.toContain('the-secret');
+        expect(error.message).not.toContain('short-token');
+        expect(JSON.stringify(error)).not.toContain('the-secret');
+        expect(JSON.stringify(error)).not.toContain('short-token');
     });
 });

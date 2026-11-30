@@ -6,7 +6,7 @@
  */
 
 import { HeaderName, MemoryTransport } from 'hapic';
-import { InstagramClient } from '../../../src';
+import { InstagramClient, InstagramErrorCode, isInstagramError } from '../../../src';
 
 function setup(body: unknown, options: { version?: string } = {}) {
     const transport = new MemoryTransport({
@@ -78,5 +78,13 @@ describe('src/domains/user', () => {
         await client.user.getMe();
 
         expect(new URL(transport.requests.at(-1)!.url).pathname).toBe('/v30.0/me');
+    });
+    it('should throw publishing_limit_missing for an answer without an entry', async () => {
+        const { client } = setup({ data: [] });
+
+        const error = await client.user.getPublishingLimit('17841').catch((e) => e);
+
+        expect(isInstagramError(error)).toBe(true);
+        expect(error.code).toBe(InstagramErrorCode.PUBLISHING_LIMIT_MISSING);
     });
 });

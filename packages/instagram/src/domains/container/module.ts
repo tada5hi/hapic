@@ -28,7 +28,7 @@ export class ContainerAPI extends BaseAPI {
             ...options,
             method: MethodName.POST,
             url: this.path(userId, 'media'),
-            body: { media_type: 'REELS', ...input },
+            body: { ...input, media_type: 'REELS' },
         });
 
         return response.data as { id: string };

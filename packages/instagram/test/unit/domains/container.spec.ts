@@ -60,4 +60,14 @@ describe('src/domains/container', () => {
         expect(url.pathname).toBe('/v27.0/c1');
         expect(url.searchParams.get('fields')).toBe('status_code');
     });
+    it('should keep media_type REELS against an input media_type', async () => {
+        const { transport, client } = setup({ id: 'c1' });
+
+        await client.container.createReel('178', {
+            video_url: 'https://cdn.test/v.mp4',
+            media_type: 'VIDEO',
+        } as any);
+
+        expect(JSON.parse(transport.requests.at(-1)!.body as string).media_type).toBe('REELS');
+    });
 });

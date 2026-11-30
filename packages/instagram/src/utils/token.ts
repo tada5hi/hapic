@@ -17,8 +17,8 @@ function originOf(url: string): string | undefined {
 }
 
 /**
- * Create a request hook which sets `Authorization: Bearer <token>` and the extra headers
- * on requests to an API origin which carry no Authorization header themselves.
+ * Create a request hook which sets the extra headers on requests to an API origin,
+ * and `Authorization: Bearer <token>` on those which carry no Authorization header themselves.
  */
 export function createTokenHook(context: {
     options: { token?: string | (() => string | Promise<string>) },
@@ -48,15 +48,13 @@ export function createTokenHook(context: {
 
         const headers = request.headers as Headers;
 
-        if (headers.has(HeaderName.AUTHORIZATION)) {
-            return request;
-        }
+        if (!headers.has(HeaderName.AUTHORIZATION)) {
+            const { token } = context.options;
+            const value = typeof token === 'function' ? await token() : token;
 
-        const { token } = context.options;
-        const value = typeof token === 'function' ? await token() : token;
-
-        if (value) {
-            headers.set(HeaderName.AUTHORIZATION, `Bearer ${value}`);
+            if (value) {
+                headers.set(HeaderName.AUTHORIZATION, `Bearer ${value}`);
+            }
         }
 
         const extra = context.headers ? context.headers() : {};

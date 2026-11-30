@@ -26,4 +26,4 @@ Source of truth: [Business Login for Instagram](https://developers.facebook.com/
 - The publishing limit: the `content_publishing_limit` reference names 50 API-published posts per 24 hours, the content publishing guide 100. The package decides neither; callers read `getPublishingLimit`.
 - Containers expire after 24 hours (`ContainerStatus.EXPIRED`).
 - Resumable upload (`upload_type=resumable`, `rupload.facebook.com`) is Facebook Login only and not implemented.
-- `getPublishingLimit` throws a plain `Error` when `data` holds no entry.
+- `getPublishingLimit` throws an `InstagramError` (`InstagramErrorCode.PUBLISHING_LIMIT_MISSING`, `error/`) when `data` holds no entry.

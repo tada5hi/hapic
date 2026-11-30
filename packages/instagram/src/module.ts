@@ -20,9 +20,9 @@ import {
     INSTAGRAM_TOKEN_ENDPOINT,
 } from './constants';
 import {
-    ContainerAPI, 
-    LongLivedTokenAPI, 
-    MediaAPI, 
+    ContainerAPI,
+    LongLivedTokenAPI,
+    MediaAPI,
     UserAPI,
 } from './domains';
 import { createTokenHook, unwrapTokenAnswer } from './utils';

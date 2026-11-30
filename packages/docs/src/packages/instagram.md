@@ -51,6 +51,7 @@ The token is attached only to requests to the Graph API origin, and only when th
 ## Sign-in
 
 ```typescript
+import type { InstagramTokenAnswer } from '@hapic/instagram';
 import { InstagramScope } from '@hapic/instagram';
 
 const url = client.oauth2.authorize.buildURL({
@@ -58,7 +59,10 @@ const url = client.oauth2.authorize.buildURL({
     state: 'af0ifjsldkj',
 });
 
-const short = await client.oauth2.token.createWithAuthorizationCode({ code });
+const short = await client.oauth2.token.createWithAuthorizationCode<
+    Record<never, never>,
+    InstagramTokenAnswer
+>({ code });
 const long = await client.longLivedToken.exchange({ access_token: short.access_token, client_secret: 'my-app-secret' });
 
 const me = await client.user.getMe(); // read user_id here, as a string
