@@ -22,7 +22,8 @@ This keeps transport concerns in one place and lets each service package focus p
                      → `timeout` is pipeline-only: a fresh AbortSignal.timeout per dispatch, combined with the caller signal (AbortSignal.any); never in the transport's init
                      → `onUploadProgress` is a declared TransportRequest field, never in fetch's init; FetchTransport wraps a
                        ReadableStream body in a counting stream (duplex 'half'); any other body is sent unchanged + one final event (size known)
-                     → `token` is pipeline-only: read by a request hook (createBearerTokenHook), never in the transport's request
+                     → `bearerToken` is per-request and pipeline-only: never a client default (constructor, resolve, toOptions), read by
+                       createBearerTokenHook, never in the transport's request (nor the hook's symbol marker)
 6. Decode          → pick by responseType OR detectResponseType(Content-Type):
                        stream | blob | arrayBuffer | text | json (JSON.parse, falling back to text)
                      → responseTransform fn(data, headers, status) (not for streams; 4xx/5xx bodies too, where a
@@ -129,7 +130,7 @@ export class ProjectAPI extends BaseAPI {
 
 **One options object per service client.** A service client with `Options` (`LokiClient`, `OAuth2Client`, `VictoriaLogsClient`) resolves `input.options || {}` once and passes that same object to every domain object (`OAuth2Client` also exposes it as `client.options`). A `setOption` on any domain object, or a mutation of that object, is therefore visible to all of them; only `setOptions` detaches a single domain object.
 
-**Redirects and bearer tokens.** A client that holds a user's token sets `redirect: 'manual'`, issues requests through `BaseAPI.call` (a `3xx` rejects, its target is never requested) and attaches the token with `createBearerTokenHook({ options, origins, headers })` from `hapic` (`packages/client/src/token/`): `Authorization: Bearer` only to the listed API origins, the per-request `token` option before `options.token` (never written back), nothing when the request sets its own Authorization (the extra headers are still added). Never re-implement either in a service package.
+**Redirects and bearer tokens.** A client that holds a user's token sets `redirect: 'manual'`, issues requests through `BaseAPI.call` (a `3xx` rejects, its target is never requested) and attaches the token with `createBearerTokenHook({ options, origins, headers })` from `hapic` (`packages/client/src/token/`): `Authorization: Bearer` only to the listed API origins, the per-request `bearerToken` option before `options.token` (never written back; empty means none), nothing when the request sets its own Authorization (the extra headers are still added), a header it set itself replaced on a retry of the same options. Register it after URL-rewriting request hooks. A `3xx` thrown by `call` skips the responseError hooks. Never re-implement either in a service package.
 
 **Per-service base URL override.** A domain method that targets a separately deployed component spreads `...this.withBaseURL(this.options.<x>URL)` into its request options; an unset or empty value keeps the client's `baseURL`.
 

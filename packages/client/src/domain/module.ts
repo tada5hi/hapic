@@ -85,6 +85,8 @@ export abstract class BaseAPI<
      * Send a request through the client and throw for any status outside
      * 200 to 299, a 3xx included (the client itself throws for 4xx and 5xx
      * only, and follows no redirect with `redirect: 'manual'`).
+     * Such an error is thrown as it is: it does not pass the client's
+     * responseError hooks, which run only for a 4xx or 5xx.
      *
      * @param options
      */
@@ -113,7 +115,7 @@ export abstract class BaseAPI<
      * @param options
      * @param response
      */
-    protected createError(options: RequestOptions<any>, response: Response) : unknown {
+    protected createError(options: RequestOptions<any>, response: Response) : Error {
         const baseURL = options.baseURL || this.client.getBaseURL();
         const url = response.url ||
             (baseURL ? withBase(options.url, baseURL) : options.url);

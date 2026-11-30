@@ -108,7 +108,7 @@ describe('src/token (fetch)', () => {
         let error : ClientError | undefined;
 
         try {
-            await fooAPI.send({ url: 'videos', token: 'per-call' });
+            await fooAPI.send({ url: 'videos', bearerToken: 'per-call' });
         } catch (e) {
             error = e as ClientError;
         }
@@ -129,7 +129,7 @@ describe('src/token (fetch)', () => {
         const { client } = createAPI();
 
         await client.get(`${foreignServer.url}a`);
-        await client.get(`${foreignServer.url}b`, { token: 'per-call' });
+        await client.get(`${foreignServer.url}b`, { bearerToken: 'per-call' });
 
         expect(foreign).toEqual([
             {

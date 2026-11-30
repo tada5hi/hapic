@@ -29,7 +29,7 @@ import type { ProxyOptions as ProxyOptionsBase } from 'node-fetch-native/proxy';
 /**
  * Fully-resolved options for a {@link Client}.
  */
-export type ClientOptions = RequestBaseOptions & {
+export type ClientOptions = Omit<RequestBaseOptions, 'bearerToken'> & {
     /**
      * The transport used to dispatch requests.
      *

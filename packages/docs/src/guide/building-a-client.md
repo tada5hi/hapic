@@ -61,7 +61,7 @@ Domain methods should never call `fetch` directly — going through `this.client
 
 ## Calls that reject a redirect
 
-The client rejects `4xx` and `5xx`; with `redirect: 'manual'` a `3xx` resolves. `call` rejects every status outside `200`–`299` with an `HttpResponseError` that keeps the response and names the absolute request URL (the response URL, else the request URL resolved against the request's or the client's base URL). The error goes through the request's `errorTransform`, else the client's, else `stripClientError`; if the transform throws, the stripped error is thrown.
+The client rejects `4xx` and `5xx`; with `redirect: 'manual'` a `3xx` resolves. `call` rejects every status outside `200`–`299` with an `HttpResponseError` that keeps the response and names the absolute request URL (the response URL, else the request URL resolved against the request's or the client's base URL). The error goes through the request's `errorTransform`, else the client's, else `stripClientError`; if the transform throws, the stripped error is thrown. The `responseError` hooks do not run for an error `call` throws (they run only for a `4xx`/`5xx` the client throws itself), so a refresh-and-retry hook does not see a `3xx`.
 
 ```typescript
 import { BaseAPI } from 'hapic';
@@ -69,7 +69,7 @@ import type { RequestOptions } from 'hapic';
 
 export class PostAPI extends BaseAPI {
     async publish(id: string, token?: string) {
-        const options : RequestOptions = { method: 'POST', url: `posts/${id}/publish`, token };
+        const options : RequestOptions = { method: 'POST', url: `posts/${id}/publish`, bearerToken: token };
         const response = await this.call<{ error?: { code: string } }>(options);
 
         if (response.data.error) {
@@ -81,7 +81,7 @@ export class PostAPI extends BaseAPI {
 }
 ```
 
-Together with [`createBearerTokenHook`](/guide/headers#a-bearer-token-for-the-api-origins-only) and `redirect: 'manual'`, a token never follows a redirect to another host. The per-request `token` option passes a caller's token to the hook.
+Together with [`createBearerTokenHook`](/guide/headers#a-bearer-token-for-the-api-origins-only) and `redirect: 'manual'`, a token never follows a redirect to another host. The per-request `bearerToken` option passes a caller's token to the hook.
 
 ## The client class
 

@@ -50,7 +50,7 @@ packages/client/src/
 ├── response/           # Response type, response-type detection, status/type checks, event stream (SSE) parser
 ├── hook/               # HookManager, HookName enum, request/response/error hook fn types
 ├── header/             # Header name constants + authorization header (Basic / Bearer / api-key)
-├── token/              # BearerToken type, createBearerTokenHook: origin-scoped bearer token request hook (per-request `token` option)
+├── token/              # BearerToken type, createBearerTokenHook: origin-scoped bearer token request hook (per-request `bearerToken` option)
 ├── error/              # ClientError + NetworkError/HttpResponseError (@ebec/core BaseError), ErrorCode, isClientError* helpers
 └── utils/              # has-own-property, markInstanceof/hasInstanceof/matchesInstanceof (re-exported from @ebec/core), promise, serialize, traverse, type-check
 ```

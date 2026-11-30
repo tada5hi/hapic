@@ -75,8 +75,8 @@ describe('src/token', () => {
     it('should prefer the per-request token over the options token', async () => {
         const { client, header } = setup({ token: 'default' });
 
-        await client.get('videos', { token: 'call' });
-        await client.get('videos', { token: () => 'fn' });
+        await client.get('videos', { bearerToken: 'call' });
+        await client.get('videos', { bearerToken: () => 'fn' });
         await client.get('videos');
 
         expect(header(0, 'authorization')).toBe('Bearer call');
@@ -101,7 +101,7 @@ describe('src/token', () => {
 
         const [a, b] = await Promise.all([
             client.get('a', {
-                token: async () => {
+                bearerToken: async () => {
                     await new Promise((resolve) => {
                         setTimeout(resolve, 10);
                     });
@@ -109,7 +109,7 @@ describe('src/token', () => {
                     return 'user-a';
                 },
             }),
-            client.get('b', { token: 'user-b' }),
+            client.get('b', { bearerToken: 'user-b' }),
         ]);
 
         expect(a.data).toEqual({ auth: 'Bearer user-a' });
@@ -121,7 +121,7 @@ describe('src/token', () => {
         const { client, header } = setup({ token: 'abc' }, { headers: () => ({ 'x-api-key': 'k' }) });
 
         await client.get('https://evil.example.com/videos');
-        await client.get('https://evil.example.com/videos', { token: 'call' });
+        await client.get('https://evil.example.com/videos', { bearerToken: 'call' });
         await client.get('http://api.example.com/v1/videos');
 
         for (let i = 0; i < 3; i++) {
@@ -156,7 +156,7 @@ describe('src/token', () => {
         const { client, header } = setup({ token: 'abc' }, { headers: () => ({ 'x-api-key': 'k' }) });
 
         await client.get('videos', { headers: { Authorization: 'Basic Zm9v' } });
-        await client.get('videos', { headers: { authorization: 'Bearer own' }, token: 'call' });
+        await client.get('videos', { headers: { authorization: 'Bearer own' }, bearerToken: 'call' });
         await client.get('videos');
 
         expect(header(0, 'authorization')).toBe('Basic Zm9v');
@@ -188,7 +188,7 @@ describe('src/token', () => {
         const { client, header } = setup({ token: '' });
 
         await client.get('videos');
-        await client.get('videos', { token: async () => '' });
+        await client.get('videos', { bearerToken: async () => '' });
 
         expect(header(0, 'authorization')).toBeNull();
         expect(header(1, 'authorization')).toBeNull();
@@ -208,10 +208,100 @@ describe('src/token', () => {
     it('should never pass the token option to the transport', async () => {
         const { client, transport } = setup({});
 
-        await client.get('videos', { token: 'call' });
-        await client.get('https://evil.example.com/', { token: 'call' });
+        await client.get('videos', { bearerToken: 'call' });
+        await client.get('https://evil.example.com/', { bearerToken: 'call' });
 
-        expect(transport.requests[0]).not.toHaveProperty('token');
-        expect(transport.requests[1]).not.toHaveProperty('token');
+        expect(transport.requests[0]).not.toHaveProperty('bearerToken');
+        expect(transport.requests[1]).not.toHaveProperty('bearerToken');
+        expect(Object.getOwnPropertySymbols(transport.requests[0])).toEqual([]);
+    });
+
+    it('should send no token for a call with an empty per-request token', async () => {
+        const { client, header } = setup({ token: 'abc' });
+
+        await client.get('videos', { bearerToken: '' });
+        await client.get('videos', { bearerToken: () => '' });
+        await client.get('videos');
+
+        expect(header(0, 'authorization')).toBeNull();
+        expect(header(1, 'authorization')).toBeNull();
+        expect(header(2, 'authorization')).toBe('Bearer abc');
+    });
+
+    it('should ignore a bearer token given as client default', async () => {
+        const transport = new MemoryTransport();
+        const client = new Client({
+            baseURL: 'https://api.example.com/',
+            transport,
+            bearerToken: 'default',
+        } as Record<string, any>);
+
+        client.on(HookName.REQUEST, createBearerTokenHook({
+            options: { token: 'options' },
+            origins: () => [client.getBaseURL()],
+        }));
+
+        expect(client.defaults).not.toHaveProperty('bearerToken');
+
+        client.defaults.bearerToken = 'late';
+        await client.get('videos');
+
+        expect((transport.requests[0]!.headers as Headers).get('authorization')).toBe('Bearer options');
+        expect(client.toOptions()).not.toHaveProperty('bearerToken');
+    });
+
+    it('should replace its own header with a refreshed token on a retry', async () => {
+        const options : { token?: BearerToken } = { token: 'old' };
+        const transport = new MemoryTransport({
+            fetch: (request) => {
+                const auth = (request.headers as Headers).get('authorization');
+
+                return auth === 'Bearer new' ?
+                    { body: { ok: true } } :
+                    { status: 401, body: { error: 'expired' } };
+            },
+        });
+        const client = new Client({ baseURL: 'https://api.example.com/', transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({ options, origins: () => [client.getBaseURL()] }));
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            if (error.response?.status === 401 && options.token === 'old') {
+                options.token = 'new';
+
+                return error.request;
+            }
+
+            throw error;
+        });
+
+        const response = await client.get('videos');
+
+        expect(response.data).toEqual({ ok: true });
+        expect(transport.requests.map((r) => (r.headers as Headers).get('authorization')))
+            .toEqual(['Bearer old', 'Bearer new']);
+    });
+
+    it('should keep an own header an error hook sets for the retry', async () => {
+        const transport = new MemoryTransport({
+            fetch: (request) => ((request.headers as Headers).get('authorization') === 'Basic b3du' ?
+                { body: {} } :
+                { status: 401 }),
+        });
+        const client = new Client({ baseURL: 'https://api.example.com/', transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({ options: { token: 'abc' }, origins: () => [client.getBaseURL()] }));
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            if (transport.requests.length > 1) {
+                throw error;
+            }
+
+            (error.request.headers as Headers).set('authorization', 'Basic b3du');
+
+            return error.request;
+        });
+
+        await client.get('videos');
+
+        expect((transport.requests[1]!.headers as Headers).get('authorization')).toBe('Basic b3du');
     });
 });

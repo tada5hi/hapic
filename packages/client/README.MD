@@ -151,7 +151,7 @@ const client = createClient({
 | `responseTransform` | `ResponseTransformer \| ResponseTransformer[]` | none | `(data, headers, status) => data`, run on the decoded body, also for `4xx`/`5xx`. Not run for streams. |
 | `timeout` | `number` | none | Abort after this many milliseconds, reading the body included. See [Timeouts and abort signals](#timeouts-and-abort-signals). |
 | `signal` | `AbortSignal` | none | Abort the request yourself. Combined with `timeout`. |
-| `token` | `string \| (() => string \| Promise<string>)` | none | Per request: the bearer token a [bearer token hook](#headers-and-authorization) prefers over its own. The base client never sends it. |
+| `bearerToken` | `string \| (() => string \| Promise<string>)` | none | Per request only (ignored as a client default): the bearer token a [bearer token hook](#headers-and-authorization) prefers over its own; empty sends none. The base client never sends it. |
 | `proxy` | `ProxyOptions \| boolean` | `true` | `true` reads the proxy environment variables, `false` turns proxying off, an object sets `url` and `noProxy`. Node.js only. See [Proxy](#proxy). |
 | `transport` | `ITransport` | `new FetchTransport()` | Constructor only. What sends the request. See [Transports](#transports). |
 
@@ -262,11 +262,11 @@ client.on('request', createBearerTokenHook({
 }));
 
 await client.get('videos');                          // Bearer <options.token>
-await client.get('videos', { token: 'user-b' });     // the per-request token wins
+await client.get('videos', { bearerToken: 'user-b' }); // the per-request token wins
 await client.get('https://cdn.example.com/a.mp4');   // no token, no x-api-key
 ```
 
-A request with its own `authorization` header keeps it (the extra headers are still added); an empty token sends nothing; `options` is never changed by a per-request token.
+A request with its own `authorization` header keeps it (the extra headers are still added); an empty token, also an empty per-request `bearerToken`, sends nothing; `options` is never changed by a per-request token. A retry from an error hook resolves the token again (the header the hook set is replaced). Register the hook after any request hook that rewrites the URL.
 
 ## Hooks
 
@@ -745,7 +745,7 @@ const project = await registry.project.getOne(1);
 
 ## Notes
 
-- **`fetch` resolves on `404`; hapic rejects.** Every status from 400 to 599 rejects with an `HttpResponseError`, and `error.response.data` holds the decoded body. Redirects are followed by `fetch` (`redirect: 'follow'`), so a `3xx` only reaches you with `redirect: 'manual'`, and then it resolves (`BaseAPI.call` rejects it).
+- **`fetch` resolves on `404`; hapic rejects.** Every status from 400 to 599 rejects with an `HttpResponseError`, and `error.response.data` holds the decoded body. Redirects are followed by `fetch` (`redirect: 'follow'`), so a `3xx` only reaches you with `redirect: 'manual'`, and then it resolves (`BaseAPI.call` rejects it, without running the `responseError` hooks).
 - **A `401` runs `responseError`, not `requestError`.** `requestError` is only for requests that got no response.
 - **Setting `transform` drops the JSON encoding.** Your transformer replaces the default one. Add `createDefaultRequestTransformer()` to your array to keep it.
 - **Per-request options replace, they do not merge.** A per-request `query`, `transform` or `responseTransform` replaces the client's. Only headers are layered.

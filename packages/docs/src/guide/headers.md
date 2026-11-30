@@ -124,12 +124,15 @@ client.on('request', createBearerTokenHook({
 }));
 
 await client.get('videos');                                  // Bearer <options.token>
-await client.get('videos', { token: 'user-b' });             // Bearer user-b, options untouched
+await client.get('videos', { bearerToken: 'user-b' });       // Bearer user-b, options untouched
+await client.get('videos', { bearerToken: '' });             // no token for this call
 await client.get('https://cdn.example.com/a.mp4');           // no token, no x-api-key
 ```
 
-- The token is a string or a function returning one (awaited on every request). An empty token sends no header.
-- The per-request `token` option wins over `options.token`; neither is sent to another origin, and `options` is never changed, so concurrent requests for different users can share one client.
+- The token is a string or a function returning one (awaited on every request). An empty token sends no header; an empty per-request `bearerToken` sends none for that request, even when `options.token` is set.
+- The per-request `bearerToken` option wins over `options.token`; neither is sent to another origin, and `options` is never changed, so concurrent requests for different users can share one client. `bearerToken` is per request only: a client default is ignored and `toOptions()` never holds one.
+- A retry from an error hook (returning `error.request`) resolves the token again: the header the hook set itself is replaced, so a `401` hook can refresh `options.token` and retry. A header the error hook sets on the retry is kept.
+- Register the hook after any request hook that rewrites the URL: it decides by the URL it is given.
 - A request that sets its own `authorization` header (per request or as a client default) keeps it; the extra `headers` are still added, except a header the request sets itself.
 - An origin is scheme, host and port: `http://api.example.com` is not `https://api.example.com`. A relative URL without a base URL gets nothing.
-- The hook sees only the first request: with the default `redirect: 'follow'`, fetch follows a redirect on its own. Set `redirect: 'manual'` and call through [`BaseAPI.call`](/guide/building-a-client#calls-that-reject-a-redirect), which rejects the `3xx`.
+- The hook sees only the first request: with the default `redirect: 'follow'`, fetch follows a redirect on its own. Set `redirect: 'manual'` and call through [`BaseAPI.call`](/guide/building-a-client#calls-that-reject-a-redirect), which rejects the `3xx` (without running the `responseError` hooks).

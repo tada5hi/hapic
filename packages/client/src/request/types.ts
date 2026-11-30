@@ -94,14 +94,15 @@ export type RequestBaseOptions<R extends `${ResponseType}` = `${ResponseType.JSO
      */
     onUploadProgress?: UploadProgressListener,
     /**
-     * The bearer token for this request, read only by a bearer token hook
-     * (createBearerTokenHook), which prefers it over its options' token and
-     * sends it only to the API origins. Never sent by the base client itself
-     * and never passed to the transport.
+     * Per request only: the bearer token for this request, read only by a
+     * bearer token hook (createBearerTokenHook), which prefers it over its
+     * options' token and sends it only to the API origins; an empty token
+     * sends none for this request. Never taken from the client defaults,
+     * never sent by the base client itself and never passed to the transport.
      *
      * default: undefined
      */
-    token?: BearerToken,
+    bearerToken?: BearerToken,
     /**
      * Proxy agent configuration (Node.js only).
      */

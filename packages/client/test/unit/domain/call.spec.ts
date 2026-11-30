@@ -15,6 +15,7 @@ import type {
 import {
     BaseAPI,
     Client,
+    HookName,
     MemoryTransport,
     isHttpResponseError,
 } from '../../../src';
@@ -157,5 +158,24 @@ describe('src/domain (call)', () => {
         expect(error.response?.status).toBe(200);
         expect(error.response?.data).toEqual({ error: 'spam' });
         expect(error.request.url).toBe('https://api.example.com/post');
+    });
+
+    it('should not run the responseError hooks for a 3xx', async () => {
+        const { api, transport } = setup(() => ({ status: 302 }));
+        const { client } = (api as unknown as { client: Client });
+        let hooked = 0;
+
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            hooked++;
+
+            throw error;
+        });
+
+        const error = await catchError(api.send({ url: 'videos' }));
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error).toBeInstanceOf(Error);
+        expect(hooked).toBe(0);
+        expect(transport.requests).toHaveLength(1);
     });
 });
