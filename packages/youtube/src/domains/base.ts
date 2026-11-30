@@ -6,7 +6,7 @@
  */
 
 import type { RequestOptions, Response } from 'hapic';
-import { BaseAPI as SharedBaseAPI, createClientError } from 'hapic';
+import { BaseAPI as SharedBaseAPI, createClientError, stripClientError } from 'hapic';
 import type { Options } from '../config';
 
 export abstract class BaseAPI extends SharedBaseAPI<Options> {
@@ -20,10 +20,57 @@ export abstract class BaseAPI extends SharedBaseAPI<Options> {
         const response = await this.client.request<T>(options);
 
         if (response.status < 200 || response.status > 299) {
-            throw createClientError({ request: options, response });
+            throw this.createError(options, response);
         }
 
         return response;
+    }
+
+    /**
+     * Build the HttpResponseError for an answer the client does not throw for itself,
+     * with the request's absolute URL, and pass it through the request's errorTransform,
+     * else the client's, else stripClientError, as the client does for 4xx and 5xx
+     * (a transform that throws leaves the error stripped).
+     *
+     * @param options
+     * @param response
+     */
+    protected createError(options: RequestOptions<'json'>, response: Response): unknown {
+        const error = createClientError({
+            request: { ...options, url: response.url || this.resolveURL(options) },
+            response,
+        });
+
+        const transform = options.errorTransform ??
+            this.client.defaults.errorTransform ??
+            stripClientError;
+
+        try {
+            return transform(error);
+        } catch {
+            return stripClientError(error);
+        }
+    }
+
+    /**
+     * Resolve the URL of a request against its base URL, else the client's, without query.
+     *
+     * @param options
+     */
+    protected resolveURL(options: RequestOptions<'json'>): string {
+        const url = options.url || '';
+
+        if (/^[a-z][a-z\d+\-.]*:\/\//i.test(url)) {
+            return url;
+        }
+
+        const baseURL = options.baseURL || this.client.getBaseURL();
+
+        if (!baseURL) {
+            return url;
+        }
+
+        return `${baseURL.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}`;
     }
 
     /**

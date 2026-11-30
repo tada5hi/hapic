@@ -32,17 +32,17 @@ describe('src/domains/upload (real fetch)', () => {
         });
 
         return {
-            server, 
-            client, 
-            session: `${server.url}session?upload_id=u1`, 
+            server,
+            client,
+            session: `${server.url}session?upload_id=u1`,
         };
     }
 
     it('should upload a Uint8Array as raw bytes', async () => {
         const {
-            server, 
-            client, 
-            session, 
+            server,
+            client,
+            session,
         } = await setup();
 
         const video = await client.upload.send(
@@ -63,9 +63,9 @@ describe('src/domains/upload (real fetch)', () => {
 
     it('should stream a ReadableStream with its Content-Length', async () => {
         const {
-            server, 
-            client, 
-            session, 
+            server,
+            client,
+            session,
         } = await setup();
 
         let index = 0;

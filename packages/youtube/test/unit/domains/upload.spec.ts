@@ -11,9 +11,9 @@ import { YoutubeClient, YoutubeErrorCode, isYoutubeError } from '../../../src';
 const SESSION = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=u1';
 
 function setup(answer: {
-    status: number, 
-    headers?: Record<string, string>, 
-    body?: unknown 
+    status: number,
+    headers?: Record<string, string>,
+    body?: unknown
 }) {
     const transport = new MemoryTransport({
         fetch: () => ({
@@ -198,5 +198,32 @@ describe('src/domains/upload', () => {
         expect(error).toBeInstanceOf(Error);
         expect(error.message).not.toContain('upload_id');
         expect(error.request.url).not.toContain('upload_id');
+    });
+    it.each([
+        'http://127.0.0.1:4000',
+        'http://127.0.0.1:4000/',
+    ])('should join the upload URL %s with videos and keep its origin', async (uploadURL) => {
+        const session = 'http://127.0.0.1:4000/videos?uploadType=resumable&upload_id=u1';
+        const transport = new MemoryTransport({
+            fetch: (request) => ({
+                status: request.method === 'POST' ? 200 : 308,
+                headers: { [HeaderName.CONTENT_TYPE]: 'application/json', Location: session },
+                body: {} as any,
+            }),
+        });
+        const client = new YoutubeClient({ request: { transport }, options: { token: 't', uploadURL } });
+
+        const location = await client.upload.createSession({
+            part: 'snippet',
+            resource: {},
+            contentLength: 1,
+            contentType: 'video/mp4',
+        });
+        const url = new URL(transport.requests.at(-1)!.url);
+
+        expect(url.origin + url.pathname).toBe('http://127.0.0.1:4000/videos');
+        expect(location).toBe(session);
+        expect(await client.upload.getStatus(location, 1)).toEqual({ complete: false, received: 0 });
+        expect(new Headers(transport.requests.at(-1)!.headers).get('authorization')).toBe('Bearer t');
     });
 });

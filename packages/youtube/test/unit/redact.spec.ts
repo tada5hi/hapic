@@ -6,7 +6,7 @@
  */
 
 import { createClientError } from 'hapic';
-import { redactClientError } from '../../src';
+import { redactClientError } from '../../src/utils';
 
 describe('src/utils/redact', () => {
     it('should drop the query and the request details of an error', () => {

@@ -11,7 +11,7 @@ import {
     MethodName,
     createClientError,
 } from 'hapic';
-import { HeaderName, YOUTUBE_UPLOAD_URL } from '../../constants';
+import { YOUTUBE_UPLOAD_URL, YoutubeHeaderName } from '../../constants';
 import { YoutubeError, YoutubeErrorCode } from '../../error';
 import { redactClientError } from '../../utils';
 import { BaseAPI } from '../base';
@@ -40,7 +40,7 @@ export class UploadAPI extends BaseAPI {
         const response = await this.perform<unknown>({
             ...options,
             method: MethodName.POST,
-            url: `${this.getUploadURL()}videos`,
+            url: `${this.getUploadURL().replace(/\/+$/, '')}/videos`,
             params: {
                 uploadType: 'resumable',
                 part: Array.isArray(input.part) ? input.part.join(',') : input.part,
@@ -49,14 +49,14 @@ export class UploadAPI extends BaseAPI {
                     {}),
             },
             headers: {
-                [HeaderName.UPLOAD_CONTENT_LENGTH]: String(input.contentLength),
-                [HeaderName.UPLOAD_CONTENT_TYPE]: input.contentType,
+                [YoutubeHeaderName.UPLOAD_CONTENT_LENGTH]: String(input.contentLength),
+                [YoutubeHeaderName.UPLOAD_CONTENT_TYPE]: input.contentType,
                 [HapicHeaderName.CONTENT_TYPE]: 'application/json; charset=UTF-8',
             },
             body: input.resource,
         });
 
-        const location = response.headers.get(HeaderName.LOCATION);
+        const location = response.headers.get(YoutubeHeaderName.LOCATION);
 
         if (!location) {
             throw new YoutubeError({
@@ -93,7 +93,7 @@ export class UploadAPI extends BaseAPI {
             url: sessionURL,
             transform: [],
             headers: {
-                [HeaderName.CONTENT_LENGTH]: String(input.contentLength),
+                [YoutubeHeaderName.CONTENT_LENGTH]: String(input.contentLength),
                 [HapicHeaderName.CONTENT_TYPE]: input.contentType,
             },
             body,
@@ -125,8 +125,8 @@ export class UploadAPI extends BaseAPI {
             transform: [],
             errorTransform: redactClientError,
             headers: {
-                [HeaderName.CONTENT_LENGTH]: '0',
-                [HeaderName.CONTENT_RANGE]: `bytes */${contentLength}`,
+                [YoutubeHeaderName.CONTENT_LENGTH]: '0',
+                [YoutubeHeaderName.CONTENT_RANGE]: `bytes */${contentLength}`,
             },
         };
 
@@ -137,7 +137,7 @@ export class UploadAPI extends BaseAPI {
         }
 
         if (response.status === 308) {
-            const range = response.headers.get(HeaderName.RANGE);
+            const range = response.headers.get(YoutubeHeaderName.RANGE);
             const match = range ? /^bytes=0-(\d+)$/.exec(range.trim()) : null;
 
             return { complete: false, received: match ? Number(match[1]) + 1 : 0 };
@@ -173,8 +173,9 @@ export class UploadAPI extends BaseAPI {
     }
 
     /**
-     * Send a request whose URL carries a credential: a thrown error
-     * (also for a status outside 200 to 299) keeps no query and no header.
+     * Send a request whose URL carries a credential and throw an HttpResponseError
+     * for a status outside the accepted ones (default: 200 to 299). A thrown error
+     * keeps no query and no header.
      */
     protected async perform<T>(
         options: RequestOptions<'json'>,

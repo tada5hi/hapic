@@ -64,4 +64,25 @@ describe('src/domains/channel', () => {
         expect(error.response.status).toBe(403);
         expect(error.response.data.error.message).toBe('quota');
     });
+
+    it('should reject a 3xx with a stripped error that names the absolute URL', async () => {
+        const transport = new MemoryTransport({
+            fetch: () => ({
+                status: 302,
+                headers: { [HeaderName.CONTENT_TYPE]: 'application/json', Location: 'https://elsewhere.test/x' },
+                body: {} as any,
+            }),
+        });
+        const client = new YoutubeClient({ request: { transport }, options: { token: 'the-token' } });
+
+        const error = await client.channel.getMany({ part: 'id', mine: true }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(302);
+        expect(error.request.url).toBe('https://www.googleapis.com/youtube/v3/channels');
+        expect(error.message).toContain('(GET https://www.googleapis.com/youtube/v3/channels)');
+        expect(error.request.headers).toBeUndefined();
+        expect(error.request.params).toBeUndefined();
+        expect(JSON.stringify(error)).not.toContain('the-token');
+    });
 });

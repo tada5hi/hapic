@@ -18,14 +18,14 @@ import {
     GOOGLE_AUTHORIZATION_ENDPOINT,
     GOOGLE_REVOCATION_ENDPOINT,
     GOOGLE_TOKEN_ENDPOINT,
-    HeaderName,
     YOUTUBE_API_URL,
     YOUTUBE_UPLOAD_URL,
+    YoutubeHeaderName,
 } from './constants';
 import {
-    ChannelAPI, 
-    PlaylistItemAPI, 
-    UploadAPI, 
+    ChannelAPI,
+    PlaylistItemAPI,
+    UploadAPI,
     VideoAPI,
 } from './domains';
 import { createTokenHook } from './utils';
@@ -74,7 +74,7 @@ export class YoutubeClient extends Client {
             headers: (): Record<string, string> => {
                 const { apiKey } = options;
 
-                return apiKey ? { [HeaderName.API_KEY]: apiKey } : {};
+                return apiKey ? { [YoutubeHeaderName.API_KEY]: apiKey } : {};
             },
         }));
 

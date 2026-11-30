@@ -123,7 +123,7 @@ const client = createClient({
 | `apiKey` | `string` | An API key, sent as `x-goog-api-key` to the same origins as the token. |
 | `uploadURL` | `string` | Base URL of the upload API. Default `https://www.googleapis.com/upload/youtube/v3/`. |
 
-- The token and the API key go only to requests whose origin is the client's `baseURL` or the upload URL, and only when the request has no `Authorization` header of its own.
+- The token and the API key go only to requests whose origin is the client's `baseURL` or the upload URL; the token only when the request has no `Authorization` header of its own.
 - `options` is one object shared by all domain objects and read on every request, so a change applies from the next request on.
 - The inner `client.oauth2` gets the same `request` options without `baseURL` and `headers`, so the redirect and error defaults apply to the token requests too.
 
@@ -346,10 +346,9 @@ try {
 | `BaseAPI` | class | The base of the domain classes. |
 | `YoutubeError`, `isYoutubeError`, `YoutubeErrorCode` | class, function, enum | Client-side refusals. |
 | `YoutubeScope` | enum | OAuth scopes. |
-| `HeaderName` | enum | The header names the upload uses, and `x-goog-api-key`. |
+| `YoutubeHeaderName` | enum | The header names the upload uses, and `x-goog-api-key`. |
 | `YOUTUBE_API_URL`, `YOUTUBE_UPLOAD_URL`, `GOOGLE_AUTHORIZATION_ENDPOINT`, `GOOGLE_TOKEN_ENDPOINT`, `GOOGLE_REVOCATION_ENDPOINT` | constants | The default URLs. |
 | `YOUTUBE_CLIENT_INSTANCE`, `YOUTUBE_ERROR_INSTANCE` | symbols | The markers `isClient` and `isYoutubeError` check for. |
-| `createTokenHook`, `redactClientError` | functions | The token hook and the error redaction the client uses. |
 | `Config`, `ConfigInput`, `Options`, `TokenProvider` | types | Client configuration. |
 | `Channel`, `ChannelListQuery`, `PlaylistItem`, `PlaylistItemListQuery`, `Video`, `VideoListQuery`, `ListResponse`, `ListQueryBase` | types | Reads. |
 | `UploadSessionInput`, `VideoInsertResource`, `UploadBodyInput`, `UploadStatus`, `UploadCallOptions`, `RequestCallOptions`, `BaseAPIContext` | types | Upload and call options. |

@@ -21,7 +21,7 @@ export enum YoutubeScope {
     YOUTUBE = 'https://www.googleapis.com/auth/youtube',
 }
 
-export enum HeaderName {
+export enum YoutubeHeaderName {
     API_KEY = 'x-goog-api-key',
     CONTENT_LENGTH = 'content-length',
     CONTENT_RANGE = 'content-range',

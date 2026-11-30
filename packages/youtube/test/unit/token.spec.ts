@@ -69,6 +69,16 @@ describe('src/utils/token', () => {
         expect(headersOf(transport).get('Authorization')).toBe('Bearer own');
     });
 
+    it('should send the API key header next to an Authorization header the request sets', async () => {
+        const transport = createTransport();
+        const client = new YoutubeClient({ request: { transport }, options: { token: 't', apiKey: 'k' } });
+
+        await client.get('channels', { headers: { Authorization: 'Bearer own' } });
+
+        expect(headersOf(transport).get('Authorization')).toBe('Bearer own');
+        expect(headersOf(transport).get('x-goog-api-key')).toBe('k');
+    });
+
     it('should strip the Authorization header from a thrown error', async () => {
         const transport = createTransport(403);
         const client = new YoutubeClient({ request: { transport }, options: { token: 't' } });

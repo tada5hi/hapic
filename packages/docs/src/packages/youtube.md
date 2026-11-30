@@ -38,7 +38,7 @@ const client = createClient({
 ```
 
 ::: tip The token stays on YouTube
-The token and the API key are attached only to requests whose origin is the `baseURL` or the upload URL, and only when the request sets no `Authorization` header itself. A redirect is never followed: a `3xx` rejects with an `HttpResponseError`.
+The token and the API key are attached only to requests whose origin is the `baseURL` or the upload URL; the token only when the request sets no `Authorization` header itself. A redirect is never followed: a `3xx` rejects with an `HttpResponseError`.
 :::
 
 The package exports the usual registry (`createClient`, `useClient`, `setClient`, …).
