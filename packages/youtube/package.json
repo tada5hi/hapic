@@ -1,0 +1,60 @@
+{
+    "name": "@hapic/youtube",
+    "version": "0.0.0",
+    "description": "Typed HTTP client for YouTube: OAuth, the Data API reads and the resumable video upload.",
+    "type": "module",
+    "main": "dist/index.mjs",
+    "types": "dist/index.d.mts",
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "types": "./dist/index.d.mts",
+            "import": "./dist/index.mjs"
+        }
+    },
+    "files": [
+        "dist/",
+        "assets/"
+    ],
+    "engines": {
+        "node": ">=22.0.0"
+    },
+    "scripts": {
+        "build": "tsdown",
+        "test": "vitest --config test/vitest.config.ts --run",
+        "test:coverage": "vitest --config test/vitest.config.ts --run --coverage"
+    },
+    "author": {
+        "name": "Peter Placzek",
+        "email": "contact@tada5hi.net",
+        "url": "https://github.com/tada5hi"
+    },
+    "license": "MIT",
+    "keywords": [
+        "youtube",
+        "google",
+        "oauth2",
+        "data-api",
+        "upload"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/tada5hi/hapic.git",
+        "directory": "packages/youtube"
+    },
+    "bugs": {
+        "url": "https://github.com/tada5hi/hapic/issues"
+    },
+    "homepage": "https://github.com/tada5hi/hapic#readme",
+    "devDependencies": {
+        "@hapic/oauth2": "^4.3.1",
+        "hapic": "^3.2.1"
+    },
+    "peerDependencies": {
+        "@hapic/oauth2": "^4.3.1",
+        "hapic": "^3.2.1"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
+}

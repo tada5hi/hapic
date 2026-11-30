@@ -22,6 +22,10 @@
         },
         "packages/victorialogs": {
             "component": "victorialogs"
+        },
+        "packages/youtube": {
+            "component": "youtube",
+            "initial-version": "0.1.0"
         }
     },
     "plugins": [
