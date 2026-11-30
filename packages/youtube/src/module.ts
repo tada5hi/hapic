@@ -22,7 +22,12 @@ import {
     YOUTUBE_API_URL,
     YOUTUBE_UPLOAD_URL,
 } from './constants';
-import { ChannelAPI, PlaylistItemAPI, VideoAPI } from './domains';
+import {
+    ChannelAPI, 
+    PlaylistItemAPI, 
+    UploadAPI, 
+    VideoAPI,
+} from './domains';
 import { createTokenHook } from './utils';
 
 export const YOUTUBE_CLIENT_INSTANCE = Symbol.for('@hapic/youtube/YoutubeClient');
@@ -35,6 +40,8 @@ export class YoutubeClient extends Client {
     public readonly channel: ChannelAPI;
 
     public readonly playlistItem: PlaylistItemAPI;
+
+    public readonly upload: UploadAPI;
 
     public readonly video: VideoAPI;
 
@@ -89,6 +96,7 @@ export class YoutubeClient extends Client {
 
         this.channel = new ChannelAPI({ client: this, options });
         this.playlistItem = new PlaylistItemAPI({ client: this, options });
+        this.upload = new UploadAPI({ client: this, options });
         this.video = new VideoAPI({ client: this, options });
     }
 }

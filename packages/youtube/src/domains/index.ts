@@ -9,4 +9,5 @@ export * from './base';
 export * from './channel';
 export * from './playlist-item';
 export * from './types';
+export * from './upload';
 export * from './video';

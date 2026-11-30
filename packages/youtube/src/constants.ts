@@ -23,6 +23,10 @@ export enum YoutubeScope {
 
 export enum HeaderName {
     API_KEY = 'x-goog-api-key',
+    CONTENT_LENGTH = 'content-length',
+    CONTENT_RANGE = 'content-range',
+    LOCATION = 'location',
+    RANGE = 'range',
     UPLOAD_CONTENT_LENGTH = 'X-Upload-Content-Length',
     UPLOAD_CONTENT_TYPE = 'X-Upload-Content-Type',
 }
