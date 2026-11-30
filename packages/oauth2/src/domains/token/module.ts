@@ -15,6 +15,7 @@ import type {
     TokenAuthorizationCodeGrantParameters,
     TokenBaseOptions,
     TokenClientCredentialsGrantParameters,
+    TokenDeviceCodeGrantParameters,
     TokenDeviceCodeParameters,
     TokenDeviceCodePollParameters,
     TokenExtensionParameters,
@@ -25,6 +26,7 @@ import type {
     TokenRefreshTokenGrantParameters,
     TokenRevokeParameters,
     TokenRobotCredentialsGrantParameters,
+    TokenTokenExchangeGrantParameters,
     TokenTokenExchangeParameters,
 } from './types';
 import {
@@ -102,10 +104,12 @@ export class TokenAPI extends BaseAPI {
         parameters: TokenDeviceCodeParameters<EXTENSION>,
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
+        // an EXTENSION key may narrow device_code (always to a subtype),
+        // which TypeScript cannot relate for a generic EXTENSION
         return this.create({
             ...parameters,
             grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-        }, options);
+        } as unknown as TokenDeviceCodeGrantParameters, options);
     }
 
     /**
@@ -124,12 +128,12 @@ export class TokenAPI extends BaseAPI {
         parameters: TokenTokenExchangeParameters<EXTENSION>,
         options: TokenBaseOptions = {},
     ): Promise<TokenGrantResponse> {
-        // an EXTENSION key may narrow a specified parameter
-        // (e.g. audience), which the generic type cannot prove
+        // an EXTENSION key may narrow a specified parameter (always to a
+        // subtype), which TypeScript cannot relate for a generic EXTENSION
         return this.create({
-            ...(parameters as TokenTokenExchangeParameters<TokenExtensionParameters>),
+            ...parameters,
             grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
-        }, options);
+        } as TokenTokenExchangeGrantParameters, options);
     }
 
     /**

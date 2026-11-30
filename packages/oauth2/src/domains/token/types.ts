@@ -57,18 +57,40 @@ export type TokenRobotCredentialsGrantParameters = {
 export type TokenExtensionParameters = Record<string, string | number | boolean | string[] | undefined>;
 
 /**
+ * The parameters of BASE an EXTENSION narrows: a key of both whose
+ * extension type is assignable to the specified one (e.g. `audience: string`
+ * for `audience?: string | string[]`). Any other shared key stays
+ * intersected, so an extension can neither widen a parameter nor make a
+ * required one optional; an open record narrows nothing.
+ */
+type NarrowedKeys<BASE, EXTENSION> = {
+    [K in keyof BASE & keyof EXTENSION]: EXTENSION[K] extends BASE[K] ? K : never
+}[keyof BASE & keyof EXTENSION];
+
+/**
+ * BASE with the parameters EXTENSION narrows replaced, plus EXTENSION.
+ */
+type ExtendParameters<
+    BASE,
+    EXTENSION extends TokenExtensionParameters,
+> = Omit<BASE, NarrowedKeys<BASE, EXTENSION>> & EXTENSION;
+
+type TokenDeviceCodeBaseParameters = {
+    device_code: string,
+};
+
+/**
  * Device access token request without the grant type (RFC 8628 3.4).
  *
  * EXTENSION types parameters the authorization server defines beyond
  * RFC 8628; `createWithDeviceCode` and `pollWithDeviceCode` infer it
- * from the object passed.
+ * from the object passed. An EXTENSION key narrows the parameter of
+ * the same name.
  */
 export type TokenDeviceCodeParameters<
     EXTENSION extends TokenExtensionParameters = Record<never, never>,
-> = {
-    device_code: string,
-} & ClientAuthenticationParameters &
-    EXTENSION;
+> = ExtendParameters<TokenDeviceCodeBaseParameters, EXTENSION> &
+    ClientAuthenticationParameters;
 
 export type TokenDeviceCodeGrantParameters<
     EXTENSION extends TokenExtensionParameters = Record<never, never>,
@@ -93,14 +115,6 @@ export type TokenTokenExchangeActorParameters = {
      */
     actor_token_type: string,
 };
-
-/**
- * The named keys of an extension; none for an open record, so its
- * index signature does not replace every specified parameter.
- */
-type ExtensionKeys<EXTENSION extends TokenExtensionParameters> = string extends keyof EXTENSION ?
-    never :
-    keyof EXTENSION;
 
 type TokenTokenExchangeBaseParameters = {
     /**
@@ -134,16 +148,15 @@ type TokenTokenExchangeBaseParameters = {
  *
  * EXTENSION types parameters the authorization server defines
  * beyond RFC 8693; `createWithTokenExchange` infers it from the
- * object passed. An EXTENSION key replaces the parameter of the
+ * object passed. An EXTENSION key narrows the parameter of the
  * same name, e.g. `audience: string` for a server that accepts
  * exactly one audience.
  */
 export type TokenTokenExchangeParameters<
     EXTENSION extends TokenExtensionParameters = Record<never, never>,
-> = Omit<TokenTokenExchangeBaseParameters, ExtensionKeys<NoInfer<EXTENSION>>> &
+> = ExtendParameters<TokenTokenExchangeBaseParameters, EXTENSION> &
     TokenTokenExchangeActorParameters &
-    ClientAuthenticationParameters &
-    EXTENSION;
+    ClientAuthenticationParameters;
 
 /**
  * Token exchange request (RFC 8693 2.1).

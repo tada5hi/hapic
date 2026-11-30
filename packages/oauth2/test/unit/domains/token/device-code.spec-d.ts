@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { DeviceAuthorizationResponse, TokenGrantResponse } from '../../../../src';
+import type { DeviceAuthorizationResponse, TokenDeviceCodeParameters, TokenGrantResponse } from '../../../../src';
 import { TokenAPI } from '../../../../src';
 
 describe('src/domains/token (device code types)', () => {
@@ -27,5 +27,14 @@ describe('src/domains/token (device code types)', () => {
         const poll = () => api.pollWithDeviceCode({ realm_name: 'master' });
 
         expectTypeOf(poll).toBeFunction();
+    });
+
+    it('should let an extension narrow the device code only', () => {
+        expectTypeOf<TokenDeviceCodeParameters<{ device_code: 'abc' }>['device_code']>().toEqualTypeOf<'abc'>();
+
+        // @ts-expect-error device_code stays required
+        const loosened : TokenDeviceCodeParameters<{ device_code?: string }> = {};
+
+        expectTypeOf(loosened).not.toBeAny();
     });
 });

@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { TokenGrantParameters, TokenTokenExchangeParameters } from '../../../../src';
+import type { TokenExtensionParameters, TokenGrantParameters, TokenTokenExchangeParameters } from '../../../../src';
 import { TokenAPI } from '../../../../src';
 
 describe('src/domains/token (token exchange types)', () => {
@@ -40,6 +40,23 @@ describe('src/domains/token (token exchange types)', () => {
         };
 
         expectTypeOf(parameters).not.toBeAny();
+    });
+
+    it('should not let an extension widen or loosen a parameter', () => {
+        const widened : TokenTokenExchangeParameters<{ audience: number }> = {
+            subject_token: 'subject',
+            subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+            // @ts-expect-error a number audience does not narrow string | string[]
+            audience: 1,
+        };
+
+        // @ts-expect-error subject_token stays required
+        const loosened : TokenTokenExchangeParameters<{ subject_token?: string }> = { subject_token_type: 'urn:ietf:params:oauth:token-type:access_token' };
+
+        // @ts-expect-error an open record keeps the specified parameters required
+        const open : TokenTokenExchangeParameters<TokenExtensionParameters> = { cap: 'foo' };
+
+        expectTypeOf([widened, loosened, open]).not.toBeAny();
     });
 
     it('should infer the extension from the object passed', () => {
