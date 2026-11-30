@@ -186,6 +186,14 @@ try {
 
 `stripClientError` keeps only `method` and `url` of the request, so the headers (`Authorization`, cookies, API keys), the body and every other request option are dropped, and it removes the `cause`, the transport's error.
 
+For a network failure the `cause` is the only place the reason lives (`ECONNREFUSED`, DNS, TLS). It is the transport's own error and carries no request headers, so `{ cause: true }` keeps it:
+
+```typescript
+const client = createClient({
+    errorTransform: (error) => stripClientError(error, { cause: true }),
+});
+```
+
 For anything else, `cloneClientError(error, { request?, cause? })` creates a copy with the request and/or the cause you pass, for example to drop only the `Authorization` header:
 
 ```typescript

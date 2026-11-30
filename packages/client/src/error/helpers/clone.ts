@@ -8,7 +8,7 @@
 import type { RequestOptions } from '../../request';
 import { HttpResponseError, NetworkError } from '../entities';
 import { ClientError } from '../module';
-import type { ClientErrorCloneOptions, ClientErrorContext } from '../types';
+import type { ClientErrorCloneOptions, ClientErrorContext, ClientErrorStripOptions } from '../types';
 
 type ClientErrorCtor = new (ctx: ClientErrorContext) => ClientError;
 
@@ -58,12 +58,15 @@ export function cloneClientError<T = any>(
 
 /**
  * Clone the error without the request headers and body (only method and
- * url are kept) and without the cause, so logging or serializing it does
- * not expose credentials or a request body.
+ * url are kept) and, unless options.cause is true, without the cause, so
+ * logging or serializing it does not expose credentials or a request body.
  */
-export function stripClientError<T = any>(error: ClientError<T>) : ClientError<T> {
+export function stripClientError<T = any>(
+    error: ClientError<T>,
+    options: ClientErrorStripOptions = {},
+) : ClientError<T> {
     return cloneClientError(error, {
         request: { method: error.request?.method, url: error.request?.url } as RequestOptions,
-        cause: undefined,
+        cause: options.cause ? error.cause : undefined,
     });
 }

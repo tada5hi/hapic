@@ -41,3 +41,13 @@ export type ClientErrorCloneOptions = {
      */
     cause?: unknown,
 };
+
+export type ClientErrorStripOptions = {
+    /**
+     * Keep the cause, e.g. the transport's error of a network failure
+     * (ECONNREFUSED, DNS, TLS). It does not carry the request headers.
+     *
+     * default: false
+     */
+    cause?: boolean,
+};

@@ -158,6 +158,18 @@ describe('src/error/redaction', () => {
             expect(error.cause).toBeUndefined();
         });
 
+        it('should keep the cause of a network error when asked', async () => {
+            const { client } = createFailingClient({ errorTransform: (e) => stripClientError(e, { cause: true }) });
+
+            const error = await catchError(client.post(`roles?${QUERY}`, { secret: SECRET }));
+
+            expectNoLeak(error);
+
+            expect(isNetworkError(error)).toBe(true);
+            expect(error.request).toEqual({ method: 'POST', url: `https://auth.example/roles?${QUERY}` });
+            expect(error.cause).toBeInstanceOf(TypeError);
+        });
+
         it('should apply a per-request option', async () => {
             const { client } = createNotFoundClient();
 
