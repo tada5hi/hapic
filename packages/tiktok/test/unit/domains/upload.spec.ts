@@ -143,6 +143,7 @@ describe('src/domains/upload (real fetch)', () => {
 
         expect(isHttpResponseError(error)).toBe(true);
         expect(error.response.status).toBe(200);
+        expect(error.request.url).not.toContain('secret');
     });
 
     it('redacts the upload URL in a thrown error', async () => {

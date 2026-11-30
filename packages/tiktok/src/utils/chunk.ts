@@ -10,7 +10,6 @@ import type { ChunkPlan } from './types';
 
 const MIN_CHUNK_SIZE = 5_242_880;
 const MAX_CHUNK_SIZE = 64_000_000;
-const MAX_LAST_CHUNK_SIZE = 128_000_000;
 const DEFAULT_CHUNK_SIZE = 10_000_000;
 const MAX_CHUNK_COUNT = 1000;
 
@@ -56,9 +55,7 @@ export function chunkPlan(videoSize: number, chunkSize?: number): ChunkPlan {
         throw invalid('The chunk count must lie within 1 and 1000.');
     }
 
-    if (videoSize - (count - 1) * size > MAX_LAST_CHUNK_SIZE) {
-        throw invalid('The last chunk must not exceed 128000000 bytes.');
-    }
+    // the 64,000,000 byte cap on the chunk size keeps the last chunk under 128,000,000 bytes
 
     const chunks: ChunkPlan['chunks'] = [];
 

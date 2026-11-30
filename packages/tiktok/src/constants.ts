@@ -19,7 +19,7 @@ export enum TiktokScope {
     VIDEO_UPLOAD = 'video.upload',
 }
 
-export enum HeaderName {
+export enum TiktokHeaderName {
     CONTENT_LENGTH = 'content-length',
     CONTENT_RANGE = 'content-range',
 }

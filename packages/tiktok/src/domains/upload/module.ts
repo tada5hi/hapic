@@ -7,11 +7,11 @@
 
 import type { RequestOptions } from 'hapic';
 import {
-    HeaderName as HapicHeaderName,
+    HeaderName,
     MethodName,
     createClientError,
 } from 'hapic';
-import { HeaderName } from '../../constants';
+import { TiktokHeaderName } from '../../constants';
 import { redactClientError } from '../../utils';
 import { BaseAPI } from '../base';
 import type { ChunkInput, ChunkResult, UploadCallOptions } from './types';
@@ -40,9 +40,9 @@ export class UploadAPI extends BaseAPI {
             transform: [],
             errorTransform: redactClientError,
             headers: {
-                [HapicHeaderName.CONTENT_TYPE]: input.contentType,
-                [HeaderName.CONTENT_LENGTH]: String(input.end - input.start + 1),
-                [HeaderName.CONTENT_RANGE]: `bytes ${input.start}-${input.end}/${input.total}`,
+                [HeaderName.CONTENT_TYPE]: input.contentType,
+                [TiktokHeaderName.CONTENT_LENGTH]: String(input.end - input.start + 1),
+                [TiktokHeaderName.CONTENT_RANGE]: `bytes ${input.start}-${input.end}/${input.total}`,
             },
             body: chunk,
         };
