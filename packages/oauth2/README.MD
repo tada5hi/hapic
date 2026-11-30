@@ -278,7 +278,20 @@ console.log(token);
 
 - Every method also accepts `client_id`, `client_secret` and `realm_id` in the parameters. When you pass `client_id`, the configured id and secret are not added to the body; a `client_secret` without a `client_id` is replaced by the configured pair.
 - String values are written to the body, numbers and booleans are stringified, arrays are joined with spaces (`scope: ['a', 'b']` gives `scope=a b`), and empty values or values of other types are left out. `audience` and `resource` arrays repeat the parameter once per item instead (`audience=a&audience=b`, RFC 8693, RFC 8707).
-- The response keeps `access_token`, `expires_in`, `token_type` (`Bearer` when the server sends none) and, when present, `refresh_token`, `refresh_token_expires_in`, `id_token`, `mac_key`, `mac_algorithm` and `issued_token_type` (RFC 8693). Every other field, including `scope`, is dropped.
+- The response holds `access_token`, `expires_in` and `token_type` (`Bearer` when the server sends none). `refresh_token` (a non-empty string), `refresh_token_expires_in` (a number), `id_token`, `mac_key`, `mac_algorithm` and `issued_token_type` (strings, RFC 8693) are kept only when the server sends them with that type. Every other field of the answer, such as `scope`, TikTok's `open_id` and `refresh_expires_in` or Instagram's `user_id`, is kept as sent, typed `unknown`.
+
+### Provider extension parameters
+
+`createWithAuthorizationCode`, `createWithRefreshToken` and `revoke` send keys beyond the RFC as given, like `createWithTokenExchange`. Their type is inferred from the object; pass it explicitly (`createWithAuthorizationCode<{ client_key: string }>(…)`) to pin it. This serves providers that deviate from RFC 6749, for example TikTok, which expects `client_key` in place of `client_id`:
+
+```typescript
+const token = await client.token.createWithAuthorizationCode({
+    code: 'SplxlOBeZQQYbYS6WxSbIA',
+    client_key: 'awxxxxxxxxxxxxxx',
+});
+
+console.log(token.open_id);
+```
 
 ### Token exchange
 
@@ -578,7 +591,7 @@ try {
 - **Introspection and revocation do not send the configured client credentials by themselves.** Set `clientCredentialsAsHeader: true`, pass `client_id` and `client_secret`, or set an `Authorization` header (see [Refresh, introspect and revoke](#refresh-introspect-and-revoke)).
 - **`clientId` and `clientSecret` in the per-request options only take effect with `clientCredentialsAsHeader: true`.** Without it they are not sent; put `client_id` and `client_secret` in the parameters to send them in the body.
 - **`authorizationEndpoint` must be absolute.** A relative value throws a `TypeError` in `buildURL()`, while the other endpoints may be relative to `baseURL`.
-- **The token response is reduced** to the fields listed under [Token grants](#token-grants). A `scope` the server returns is not passed on.
+- **The token response keeps unknown fields untyped.** Fields beyond the ones listed under [Token grants](#token-grants) (`scope`, `open_id`, `user_id`) arrive as the server sent them, typed `unknown`; a listed optional field with the wrong type is dropped.
 - **No PKCE generation and no ID token validation.** The client sends the `code_challenge` and `code_verifier` you create and returns the `id_token` as a string. Check `state` and verify ID tokens in your code.
 - **Discovery does not copy hooks.** A client passed to `createClientWithOpenIDDiscoveryURL()` lends its options, headers and transport, not its hooks.
 
