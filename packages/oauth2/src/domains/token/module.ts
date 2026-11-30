@@ -50,31 +50,36 @@ const DEVICE_CODE_POLL_SLOW_DOWN = 5;
 export class TokenAPI extends BaseAPI {
     async createWithRefreshToken<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
+        RESULT extends Record<string, unknown> = Record<never, never>,
     >(
         parameters: Omit<TokenRefreshTokenGrantParameters, 'grant_type'> & EXTENSION,
         options?: TokenBaseOptions,
-    ): Promise<TokenGrantResponse> {
-        return this.create({
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
+        return this.create<RESULT>({
             grant_type: 'refresh_token',
             ...parameters,
         }, options);
     }
 
-    async createWithClientCredentials(
+    async createWithClientCredentials<
+        RESULT extends Record<string, unknown> = Record<never, never>,
+    >(
         parameters: Omit<TokenClientCredentialsGrantParameters, 'grant_type'> = {},
         options: TokenBaseOptions = {},
-    ) {
-        return this.create({
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
+        return this.create<RESULT>({
             grant_type: 'client_credentials',
             ...parameters,
         }, options);
     }
 
-    async createWithPassword(
+    async createWithPassword<
+        RESULT extends Record<string, unknown> = Record<never, never>,
+    >(
         parameters: Omit<TokenPasswordGrantParameters, 'grant_type'>,
         options: TokenBaseOptions = {},
-    ) {
-        return this.create({
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
+        return this.create<RESULT>({
             grant_type: 'password',
             ...parameters,
         }, options);
@@ -82,21 +87,24 @@ export class TokenAPI extends BaseAPI {
 
     async createWithAuthorizationCode<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
+        RESULT extends Record<string, unknown> = Record<never, never>,
     >(
         parameters: Omit<TokenAuthorizationCodeGrantParameters, 'grant_type'> & EXTENSION,
         options: TokenBaseOptions = {},
-    ): Promise<TokenGrantResponse> {
-        return this.create({
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
+        return this.create<RESULT>({
             grant_type: 'authorization_code',
             ...parameters,
         }, options);
     }
 
-    async createWithRobotCredentials(
+    async createWithRobotCredentials<
+        RESULT extends Record<string, unknown> = Record<never, never>,
+    >(
         parameters: Omit<TokenRobotCredentialsGrantParameters, 'grant_type'>,
         options: TokenBaseOptions = {},
-    ) {
-        return this.create({
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
+        return this.create<RESULT>({
             grant_type: 'robot_credentials',
             ...parameters,
         }, options);
@@ -104,13 +112,14 @@ export class TokenAPI extends BaseAPI {
 
     async createWithDeviceCode<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
+        RESULT extends Record<string, unknown> = Record<never, never>,
     >(
         parameters: TokenDeviceCodeParameters<EXTENSION>,
         options: TokenBaseOptions = {},
-    ): Promise<TokenGrantResponse> {
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
         // an EXTENSION key may narrow device_code (always to a subtype),
         // which TypeScript cannot relate for a generic EXTENSION
-        return this.create({
+        return this.create<RESULT>({
             ...parameters,
             grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
         } as unknown as TokenDeviceCodeGrantParameters, options);
@@ -128,13 +137,14 @@ export class TokenAPI extends BaseAPI {
      */
     async createWithTokenExchange<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
+        RESULT extends Record<string, unknown> = Record<never, never>,
     >(
         parameters: TokenTokenExchangeParameters<EXTENSION>,
         options: TokenBaseOptions = {},
-    ): Promise<TokenGrantResponse> {
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
         // an EXTENSION key may narrow a specified parameter (always to a
         // subtype), which TypeScript cannot relate for a generic EXTENSION
-        return this.create({
+        return this.create<RESULT>({
             ...parameters,
             grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
         } as TokenTokenExchangeGrantParameters, options);
@@ -163,10 +173,11 @@ export class TokenAPI extends BaseAPI {
      */
     async pollWithDeviceCode<
         EXTENSION extends TokenExtensionParameters = Record<never, never>,
+        RESULT extends Record<string, unknown> = Record<never, never>,
     >(
         parameters: TokenDeviceCodePollParameters<EXTENSION>,
         options: TokenBaseOptions = {},
-    ): Promise<TokenGrantResponse> {
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
         const startedAt = Date.now();
         const deadline = typeof parameters.expires_in === 'number' ?
             startedAt + (parameters.expires_in * 1000) :
@@ -190,7 +201,7 @@ export class TokenAPI extends BaseAPI {
             await wait(interval * 1000, options.signal);
 
             try {
-                return await this.createWithDeviceCode(
+                return await this.createWithDeviceCode<EXTENSION, RESULT>(
                     this.pickDeviceCodeGrantParameters(parameters),
                     { ...options },
                 );
@@ -213,14 +224,23 @@ export class TokenAPI extends BaseAPI {
     // ------------------------------------------------------------------
 
     /**
+     * Request a token with the given grant.
+     *
+     * Fields of the answer beyond the specification (e.g. TikTok's `open_id`,
+     * Instagram's `user_id`) are kept as they are; RESULT types them, each
+     * optional, as the server decides what it sends. The specified fields are
+     * kept only with a valid type (`scope` only as a string).
+     *
      * @throws Error
      * @param parameters
      * @param options
      */
-    async create(
+    async create<
+        RESULT extends Record<string, unknown> = Record<never, never>,
+    >(
         parameters: TokenGrantParameters,
         options: TokenBaseOptions = {},
-    ): Promise<TokenGrantResponse> {
+    ): Promise<TokenGrantResponse & Partial<RESULT>> {
         this.extendCreateParameters(parameters);
 
         const urlSearchParams = this.buildURLSearchParams(parameters);
@@ -231,7 +251,7 @@ export class TokenAPI extends BaseAPI {
             this.buildRequestOptions(parameters, options),
         );
 
-        const tokenResponse: TokenGrantResponse = {
+        const tokenResponse: TokenGrantResponse & Record<string, unknown> = {
             ...(isObject(data) ? data : {}),
             access_token: data.access_token,
             expires_in: data.expires_in,
@@ -245,6 +265,7 @@ export class TokenAPI extends BaseAPI {
         delete tokenResponse.mac_key;
         delete tokenResponse.mac_algorithm;
         delete tokenResponse.issued_token_type;
+        delete tokenResponse.scope;
 
         if (typeof data.refresh_token === 'string' && data.refresh_token.length > 0) {
             tokenResponse.refresh_token = data.refresh_token;
@@ -270,7 +291,11 @@ export class TokenAPI extends BaseAPI {
             tokenResponse.issued_token_type = data.issued_token_type;
         }
 
-        return tokenResponse;
+        if (typeof data.scope === 'string') {
+            tokenResponse.scope = data.scope;
+        }
+
+        return tokenResponse as TokenGrantResponse & Partial<RESULT>;
     }
 
     async revoke<

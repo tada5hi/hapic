@@ -32,9 +32,9 @@ describe('src/domains/token extension parameters', () => {
         const { api, body } = setup();
 
         await api.createWithAuthorizationCode({
-            code: 'c', 
-            client_key: 'key', 
-            redirect_uri: 'https://app/cb', 
+            code: 'c',
+            client_key: 'key',
+            redirect_uri: 'https://app/cb',
         });
 
         expect(body().get('client_key')).toBe('key');
@@ -56,24 +56,24 @@ describe('src/domains/token extension parameters', () => {
         const { api, body } = setup();
 
         await api.revoke({
-            token: 't', 
-            client_key: 'key', 
-            client_secret: 'secret', 
+            token: 't',
+            client_key: 'key',
+            client_secret: 'secret',
         });
 
         expect(Object.fromEntries(body())).toEqual({
-            token: 't', 
-            client_key: 'key', 
-            client_secret: 'secret', 
+            token: 't',
+            client_key: 'key',
+            client_secret: 'secret',
         });
     });
 
     it('keeps the extra fields of a token answer', async () => {
         const { api } = setup({
-            access_token: 'a', 
-            expires_in: 7200, 
-            open_id: 'o', 
-            scope: 'video.upload', 
+            access_token: 'a',
+            expires_in: 7200,
+            open_id: 'o',
+            scope: 'video.upload',
             refresh_expires_in: 86400,
         });
 
@@ -105,6 +105,38 @@ describe('src/domains/token extension parameters', () => {
             expires_in: 7200,
             token_type: 'Bearer',
         });
+    });
+
+    it('drops a scope that is not a string', async () => {
+        const { api } = setup({
+            access_token: 'a',
+            expires_in: 7200,
+            scope: ['x', 'y'],
+        });
+
+        const token = await api.createWithAuthorizationCode({ code: 'c' });
+
+        expect(token).toEqual({
+            access_token: 'a',
+            expires_in: 7200,
+            token_type: 'Bearer',
+        });
+    });
+
+    it('types the extra fields of a token answer by the result type', async () => {
+        const { api } = setup({
+            access_token: 'a',
+            expires_in: 7200,
+            open_id: 'o',
+        });
+
+        const token = await api.createWithAuthorizationCode<
+            Record<never, never>,
+            { open_id: string }
+        >({ code: 'c' });
+        const openId: string | undefined = token.open_id;
+
+        expect(openId).toBe('o');
     });
 
     it('drops a refresh token that is not a string', async () => {
