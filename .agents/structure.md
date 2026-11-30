@@ -12,6 +12,9 @@
 | [packages/oauth2](../packages/oauth2)                | `@hapic/oauth2`       | OAuth2 / OpenID Connect client (authorize, token, device authorization, userinfo, provider metadata). |
 | [packages/vault](../packages/vault)                  | `@hapic/vault`        | Client for [HashiCorp Vault](https://www.vaultproject.io/) (key-value v1/v2, mounts). |
 | [packages/victorialogs](../packages/victorialogs)    | `@hapic/victorialogs` | Client for [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) (ingestor, querier). |
+| [packages/youtube](../packages/youtube)              | `@hapic/youtube`      | Client for the [YouTube Data API](https://developers.google.com/youtube/v3/docs) (Google OAuth via `@hapic/oauth2`, channel/playlist item/video reads, resumable upload). |
+| [packages/instagram](../packages/instagram)          | `@hapic/instagram`    | Client for the [Instagram API with Instagram Login](https://developers.facebook.com/docs/instagram-platform) (OAuth via `@hapic/oauth2`, long-lived tokens, Reel containers, publish, media reads). |
+| [packages/tiktok](../packages/tiktok)                | `@hapic/tiktok`       | Client for TikTok (OAuth v2 with `client_key`, creator info, Content Posting API, chunk plan and chunk upload). |
 | [packages/docs](../packages/docs)                    | `@hapic/docs`         | VitePress documentation site (private, not published).                      |
 
 ## Package Dependency Layers
@@ -28,6 +31,11 @@ Layer 1 (peerDependency: hapic):
   @hapic/oauth2               (packages/oauth2)
   @hapic/vault                (packages/vault)
   @hapic/victorialogs         (packages/victorialogs)
+
+Layer 2 (peerDependency: hapic, @hapic/oauth2):
+  @hapic/youtube              (packages/youtube)
+  @hapic/instagram            (packages/instagram)
+  @hapic/tiktok               (packages/tiktok)
 
 Docs (not published):
   @hapic/docs                 (packages/docs)
@@ -81,6 +89,8 @@ packages/<service>/src/
 ```
 
 `@hapic/oauth2` additionally has an `open-id/` directory (OpenID Connect client, provider metadata, URL helpers). `@hapic/vault` keeps key-value engine variants under `domains/key-value/{v1,v2}.ts`.
+
+The platform clients (`youtube`, `instagram`, `tiktok`) have no `client.ts` (consumers import errors and guards from `hapic`) and share these contracts, each asserted in their specs: `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client`; the bearer token (`options.token`) attached by a `HookName.REQUEST` hook only to the package's API origins and only without an own `Authorization` header (`utils/token.ts`); a URL with a credential in its query requested with a per-request `errorTransform` that drops the query (`utils/redact.ts`); a binary body sent with `transform: []`; a provider failure, a 3xx and a 2xx error body thrown as `HttpResponseError` with the response kept; client-side refusals as `YoutubeError` / `TiktokError` with a code.
 
 ## Package Exports
 

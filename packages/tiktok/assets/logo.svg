@@ -1,0 +1,16 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tt-logo-title">
+    <title id="tt-logo-title">@hapic/tiktok logo: a video split into chunks in byte order, the last one larger, sent along an arrow</title>
+    <defs>
+        <linearGradient id="tt-logo-g" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/>
+            <stop offset="1" stop-color="#84cc16"/>
+        </linearGradient>
+    </defs>
+    <g stroke="url(#tt-logo-g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M36 196h168M184 176l20 20-20 20"/>
+        <!-- the chunks appear one after the other; the static attributes hold the settled state -->
+        <rect x="28" y="80" width="48" height="72" rx="8"><animate attributeName="opacity" from="0" to="1" begin="0s" dur="0.4s" repeatCount="1" fill="freeze"/></rect>
+        <rect x="92" y="80" width="48" height="72" rx="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.4;1" begin="0s" dur="0.7s" repeatCount="1" fill="freeze"/></rect>
+        <rect x="156" y="80" width="72" height="72" rx="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.6;1" begin="0s" dur="1s" repeatCount="1" fill="freeze"/></rect>
+    </g>
+</svg>
