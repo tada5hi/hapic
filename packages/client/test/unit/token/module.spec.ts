@@ -304,4 +304,63 @@ describe('src/token', () => {
 
         expect((transport.requests[1]!.headers as Headers).get('authorization')).toBe('Basic b3du');
     });
+
+    it('should send none of its headers on a retry to a foreign origin', async () => {
+        const transport = new MemoryTransport({
+            fetch: (request) => (request.url.startsWith('https://other.example.com') ?
+                { body: {} } :
+                { status: 503 }),
+        });
+        const client = new Client({ baseURL: 'https://api.example.com/', transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({
+            options: { token: 'abc' },
+            origins: () => [client.getBaseURL()],
+            headers: () => ({ 'x-api-key': 'key' }),
+        }));
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            if (transport.requests.length > 1) {
+                throw error;
+            }
+
+            error.request.url = 'https://other.example.com/videos';
+
+            return error.request;
+        });
+
+        await client.get('videos');
+
+        const retry = transport.requests[1]!.headers as Headers;
+
+        expect(retry.get('authorization')).toBeNull();
+        expect(retry.get('x-api-key')).toBeNull();
+    });
+
+    it('should keep an extra header an error hook replaces for the retry', async () => {
+        const transport = new MemoryTransport({
+            fetch: (request) => ((request.headers as Headers).get('x-api-key') === 'own' ?
+                { body: {} } :
+                { status: 401 }),
+        });
+        const client = new Client({ baseURL: 'https://api.example.com/', transport });
+
+        client.on(HookName.REQUEST, createBearerTokenHook({
+            options: {},
+            origins: () => [client.getBaseURL()],
+            headers: () => ({ 'x-api-key': 'key' }),
+        }));
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            if (transport.requests.length > 1) {
+                throw error;
+            }
+
+            (error.request.headers as Headers).set('x-api-key', 'own');
+
+            return error.request;
+        });
+
+        await client.get('videos');
+
+        expect((transport.requests[1]!.headers as Headers).get('x-api-key')).toBe('own');
+    });
 });

@@ -42,7 +42,7 @@ import { resolveRequestAbort, resolveRequestOptions, resolveRequestSignals } fro
 import { createClientError, isClientError, toError } from './error';
 import type { AuthorizationHeader } from './header';
 import { HeaderName, stringifyAuthorizationHeader } from './header';
-import { BEARER_TOKEN_HEADER } from './token/constants';
+import { BEARER_TOKEN_HEADERS } from './token/constants';
 import { markInstanceof } from './utils';
 
 export const CLIENT_INSTANCE = Symbol.for('hapic/Client');
@@ -317,9 +317,9 @@ export class Client implements IClient {
                 signal,
                 errorTransform,
                 bearerToken,
-                [BEARER_TOKEN_HEADER]: bearerTokenHeader,
+                [BEARER_TOKEN_HEADERS]: bearerTokenHeaders,
                 ...transportRequest
-            } = options as RequestOptions<RT> & { [BEARER_TOKEN_HEADER]?: string };
+            } = options as RequestOptions<RT> & { [BEARER_TOKEN_HEADERS]?: Record<string, string> };
 
             signals = resolveRequestSignals({ signal, timeout });
 

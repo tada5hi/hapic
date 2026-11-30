@@ -8,7 +8,7 @@
 import { HeaderName } from '../header';
 import type { HookReqFn } from '../hook';
 import type { RequestOptions } from '../request';
-import { BEARER_TOKEN_HEADER } from './constants';
+import { BEARER_TOKEN_HEADERS } from './constants';
 import type { BearerToken, BearerTokenHookContext } from './types';
 
 function toOrigin(url: string | undefined) : string | undefined {
@@ -40,9 +40,11 @@ async function resolveBearerToken(token?: BearerToken) : Promise<string | undefi
  * request to an API origin. A request to any other origin (another host,
  * port or scheme) or to a relative URL is left unchanged.
  *
- * The header the hook set is recorded on the request options: when an
- * error hook retries those options, the hook resolves the token again
- * (e.g. after a refresh) instead of resending the old one.
+ * The headers the hook set are recorded on the request options: when an
+ * error hook retries those options, the hook drops each one it set that
+ * still holds its value and decides again, so the token is resolved again
+ * (e.g. after a refresh) and a retry to another origin carries none of
+ * them. A header the request or an error hook replaced is kept.
  *
  * Register it after any request hook that rewrites the URL, as it decides
  * by the URL it sees. A hook only sees the first request: set
@@ -53,17 +55,24 @@ async function resolveBearerToken(token?: BearerToken) : Promise<string | undefi
  */
 export function createBearerTokenHook(context: BearerTokenHookContext) : HookReqFn {
     return async (request) => {
-        const options = request as RequestOptions & { [BEARER_TOKEN_HEADER]?: string };
+        const options = request as RequestOptions & { [BEARER_TOKEN_HEADERS]?: Record<string, string> };
         const headers = options.headers as Headers;
 
-        // a header this hook set on an earlier pass of these options (a retry)
-        // is not the request's own: drop it and resolve the token again.
-        if (typeof options[BEARER_TOKEN_HEADER] !== 'undefined') {
-            if (headers.get(HeaderName.AUTHORIZATION) === options[BEARER_TOKEN_HEADER]) {
-                headers.delete(HeaderName.AUTHORIZATION);
+        // the headers this hook set on an earlier pass of these options (a
+        // retry) are not the request's own: drop each one still holding the
+        // value set, so the retry is decided again by its URL.
+        const previous = options[BEARER_TOKEN_HEADERS];
+
+        if (typeof previous !== 'undefined') {
+            const keys = Object.keys(previous);
+
+            for (const key of keys) {
+                if (headers.get(key) === previous[key]) {
+                    headers.delete(key);
+                }
             }
 
-            delete options[BEARER_TOKEN_HEADER];
+            delete options[BEARER_TOKEN_HEADERS];
         }
 
         const origin = toOrigin(options.url);
@@ -78,6 +87,8 @@ export function createBearerTokenHook(context: BearerTokenHookContext) : HookReq
             return options;
         }
 
+        const set : Record<string, string> = {};
+
         if (!headers.has(HeaderName.AUTHORIZATION)) {
             const token = await resolveBearerToken(
                 typeof options.bearerToken === 'undefined' ?
@@ -86,10 +97,8 @@ export function createBearerTokenHook(context: BearerTokenHookContext) : HookReq
             );
 
             if (token) {
-                const value = `Bearer ${token}`;
-
-                headers.set(HeaderName.AUTHORIZATION, value);
-                options[BEARER_TOKEN_HEADER] = value;
+                headers.set(HeaderName.AUTHORIZATION, `Bearer ${token}`);
+                set[HeaderName.AUTHORIZATION] = headers.get(HeaderName.AUTHORIZATION) as string;
             }
         }
 
@@ -100,8 +109,13 @@ export function createBearerTokenHook(context: BearerTokenHookContext) : HookReq
             for (const key of keys) {
                 if (!headers.has(key)) {
                     headers.set(key, extra[key]);
+                    set[key] = headers.get(key) as string;
                 }
             }
+        }
+
+        if (Object.keys(set).length > 0) {
+            options[BEARER_TOKEN_HEADERS] = set;
         }
 
         return options;
