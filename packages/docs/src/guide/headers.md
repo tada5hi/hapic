@@ -105,3 +105,31 @@ client.on('request', (options) => {
     return options;
 });
 ```
+
+## A bearer token for the API origins only
+
+A hook like the one above sends the token to every URL the client requests, an absolute URL of another host included. `createBearerTokenHook` sends it only to the origins you list:
+
+```typescript
+import { createBearerTokenHook, createClient } from 'hapic';
+import type { BearerToken } from 'hapic';
+
+const options: { token?: BearerToken } = { token: () => store.accessToken() };
+const client = createClient({ baseURL: 'https://api.example.com/v1/', redirect: 'manual' });
+
+client.on('request', createBearerTokenHook({
+    options,                                      // read on every request
+    origins: () => [client.getBaseURL(), 'https://upload.example.com/'],
+    headers: () => ({ 'x-api-key': 'my-key' }),  // optional, API origins only
+}));
+
+await client.get('videos');                                  // Bearer <options.token>
+await client.get('videos', { token: 'user-b' });             // Bearer user-b, options untouched
+await client.get('https://cdn.example.com/a.mp4');           // no token, no x-api-key
+```
+
+- The token is a string or a function returning one (awaited on every request). An empty token sends no header.
+- The per-request `token` option wins over `options.token`; neither is sent to another origin, and `options` is never changed, so concurrent requests for different users can share one client.
+- A request that sets its own `authorization` header (per request or as a client default) keeps it; the extra `headers` are still added, except a header the request sets itself.
+- An origin is scheme, host and port: `http://api.example.com` is not `https://api.example.com`. A relative URL without a base URL gets nothing.
+- The hook sees only the first request: with the default `redirect: 'follow'`, fetch follows a redirect on its own. Set `redirect: 'manual'` and call through [`BaseAPI.call`](/guide/building-a-client#calls-that-reject-a-redirect), which rejects the `3xx`.

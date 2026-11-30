@@ -151,6 +151,7 @@ const client = createClient({
 | `responseTransform` | `ResponseTransformer \| ResponseTransformer[]` | none | `(data, headers, status) => data`, run on the decoded body, also for `4xx`/`5xx`. Not run for streams. |
 | `timeout` | `number` | none | Abort after this many milliseconds, reading the body included. See [Timeouts and abort signals](#timeouts-and-abort-signals). |
 | `signal` | `AbortSignal` | none | Abort the request yourself. Combined with `timeout`. |
+| `token` | `string \| (() => string \| Promise<string>)` | none | Per request: the bearer token a [bearer token hook](#headers-and-authorization) prefers over its own. The base client never sends it. |
 | `proxy` | `ProxyOptions \| boolean` | `true` | `true` reads the proxy environment variables, `false` turns proxying off, an object sets `url` and `noProxy`. Node.js only. See [Proxy](#proxy). |
 | `transport` | `ITransport` | `new FetchTransport()` | Constructor only. What sends the request. See [Transports](#transports). |
 
@@ -246,6 +247,26 @@ await client.get('report.csv', { headers: { accept: 'text/csv' } });
 - `stringifyAuthorizationHeader(descriptor)` and `parseAuthorizationHeader(value)` convert between the descriptor and the header string. Parsing throws an `AuthorizationHeaderError` for an unknown scheme or a malformed value.
 - `HeaderName` holds the names hapic itself uses: `HeaderName.ACCEPT`, `HeaderName.AUTHORIZATION` and `HeaderName.CONTENT_TYPE`.
 - To compute a header per request (a token that changes, a request id), set it in a [request hook](#hooks).
+- `createBearerTokenHook` builds such a hook that sends a bearer token only to the origins you list, never to another host:
+
+```typescript
+import { createBearerTokenHook, createClient } from 'hapic';
+
+const options = { token: () => store.accessToken() };   // string or (async) function
+const client = createClient({ baseURL: 'https://api.example.com/v1/', redirect: 'manual' });
+
+client.on('request', createBearerTokenHook({
+    options,                                             // read on every request
+    origins: () => [client.getBaseURL()],
+    headers: () => ({ 'x-api-key': 'my-key' }),         // optional, API origins only
+}));
+
+await client.get('videos');                          // Bearer <options.token>
+await client.get('videos', { token: 'user-b' });     // the per-request token wins
+await client.get('https://cdn.example.com/a.mp4');   // no token, no x-api-key
+```
+
+A request with its own `authorization` header keeps it (the extra headers are still added); an empty token sends nothing; `options` is never changed by a per-request token.
 
 ## Hooks
 
@@ -718,12 +739,13 @@ const project = await registry.project.getOne(1);
 ```
 
 - `BaseAPI` takes `{ client }`: a client to share, or request options to create its own. Domain APIs issue every request through `this.client`.
+- `this.call(options)` (protected) requests through the client and rejects any status outside `200`–`299`, a `3xx` included, with an `HttpResponseError` naming the absolute URL, passed through the `errorTransform` (else `stripClientError`). `this.createError(options, response)` builds the same error for a response you refuse yourself.
 - `createClientRegistry`, `markInstanceof`, `splitConnectionString` and `resolveConnectionOptions` cover the instance registry, the cross-realm `isClient` check and `credentials@host` connection strings.
 - The [Building a Service Client](https://hapic.tada5hi.net/guide/building-a-client) guide walks through all of them.
 
 ## Notes
 
-- **`fetch` resolves on `404`; hapic rejects.** Every status from 400 to 599 rejects with an `HttpResponseError`, and `error.response.data` holds the decoded body. Redirects are followed by `fetch` (`redirect: 'follow'`), so a `3xx` only reaches you with `redirect: 'manual'`, and then it resolves.
+- **`fetch` resolves on `404`; hapic rejects.** Every status from 400 to 599 rejects with an `HttpResponseError`, and `error.response.data` holds the decoded body. Redirects are followed by `fetch` (`redirect: 'follow'`), so a `3xx` only reaches you with `redirect: 'manual'`, and then it resolves (`BaseAPI.call` rejects it).
 - **A `401` runs `responseError`, not `requestError`.** `requestError` is only for requests that got no response.
 - **Setting `transform` drops the JSON encoding.** Your transformer replaces the default one. Add `createDefaultRequestTransformer()` to your array to keep it.
 - **Per-request options replace, they do not merge.** A per-request `query`, `transform` or `responseTransform` replaces the client's. Only headers are layered.
