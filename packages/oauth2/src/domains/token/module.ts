@@ -240,7 +240,7 @@ export class TokenAPI extends BaseAPI {
         delete tokenResponse.mac_algorithm;
         delete tokenResponse.issued_token_type;
 
-        if (data.refresh_token) {
+        if (typeof data.refresh_token === 'string' && data.refresh_token.length > 0) {
             tokenResponse.refresh_token = data.refresh_token;
         }
 

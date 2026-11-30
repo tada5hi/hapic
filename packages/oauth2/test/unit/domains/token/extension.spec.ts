@@ -106,4 +106,20 @@ describe('src/domains/token extension parameters', () => {
             token_type: 'Bearer',
         });
     });
+
+    it('drops a refresh token that is not a string', async () => {
+        const { api } = setup({
+            access_token: 'a',
+            expires_in: 7200,
+            refresh_token: 42,
+        });
+
+        const token = await api.createWithAuthorizationCode({ code: 'c' });
+
+        expect(token).toEqual({
+            access_token: 'a',
+            expires_in: 7200,
+            token_type: 'Bearer',
+        });
+    });
 });
