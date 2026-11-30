@@ -13,7 +13,8 @@ export * from './domains';
 export * from './error';
 export * from './instance';
 export * from './module';
-export * from './utils';
+export * from './utils/chunk';
+export * from './utils/types';
 
 const client = createClient();
 export default client;

@@ -9,9 +9,9 @@ import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
 import { TiktokClient, chunkPlan } from '../../../src';
 
 function setup(status: number, data: unknown, error: unknown = {
-    code: 'ok', 
-    message: '', 
-    log_id: 'l', 
+    code: 'ok',
+    message: '',
+    log_id: 'l',
 }) {
     const transport = new MemoryTransport({
         fetch: () => ({
@@ -97,5 +97,27 @@ describe('src/domains/publish', () => {
         expect(isHttpResponseError(error)).toBe(true);
         expect(error.response.status).toBe(403);
         expect(error.response.data.error.code).toBe('unaudited_client_can_only_post_to_private_accounts');
+    });
+
+    it('keeps the post out of a thrown 200 error', async () => {
+        const { client } = setup(200, {}, {
+            code: 'spam_risk_too_many_posts',
+            message: 'm',
+            log_id: 'l',
+        });
+
+        const error = await client.publish.initDirectPost({
+            post_info: { privacy_level: 'SELF_ONLY', title: 'the-secret-title' },
+            source_info: { source: 'PULL_FROM_URL', video_url: 'https://cdn.test/secret-video.mp4' },
+        }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(200);
+        expect(error.request.url).toBe('https://open.tiktokapis.com/v2/post/publish/video/init/');
+        expect(error.message).toContain('(POST https://open.tiktokapis.com/v2/post/publish/video/init/)');
+        expect(error.request.body).toBeUndefined();
+        expect(error.request.headers).toBeUndefined();
+        expect(JSON.stringify(error)).not.toContain('the-secret-title');
+        expect(JSON.stringify(error)).not.toContain('secret-video');
     });
 });

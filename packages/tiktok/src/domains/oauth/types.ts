@@ -22,6 +22,11 @@ export type TiktokToken = {
     token_type: string,
 };
 
+/**
+ * The fields of a TikTok token answer beyond the ones of `TokenGrantResponse`.
+ */
+export type TiktokTokenAnswer = Pick<TiktokToken, 'refresh_expires_in' | 'open_id'>;
+
 export type AuthorizeURLParameters = {
     state?: string,
     scope?: string | string[],

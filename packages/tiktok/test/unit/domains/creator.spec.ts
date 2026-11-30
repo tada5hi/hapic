@@ -38,10 +38,10 @@ describe('src/domains/creator', () => {
         const { transport, client } = setup(200, {
             data: info,
             error: {
-                code: 'ok', 
-                message: '', 
-                log_id: 'l', 
-            }, 
+                code: 'ok',
+                message: '',
+                log_id: 'l',
+            },
         });
 
         const result = await client.creator.getInfo();
@@ -59,9 +59,9 @@ describe('src/domains/creator', () => {
         const { client } = setup(200, {
             data: {},
             error: {
-                code: 'spam_risk_too_many_posts', 
-                message: 'm', 
-                log_id: 'l', 
+                code: 'spam_risk_too_many_posts',
+                message: 'm',
+                log_id: 'l',
             },
         });
 

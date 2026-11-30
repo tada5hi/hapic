@@ -28,6 +28,7 @@ import type {
     AuthorizeURLParameters,
     OAuthAPIContext,
     TiktokToken,
+    TiktokTokenAnswer,
 } from './types';
 
 export class OAuthAPI extends BaseAPI {
@@ -90,12 +91,15 @@ export class OAuthAPI extends BaseAPI {
     ): Promise<TiktokToken> {
         const clientKey = this.requireClientKey();
 
-        const token = await this.grantClient.token.createWithAuthorizationCode(
+        const token = await this.grantClient.token.createWithAuthorizationCode<
+            { client_key: string },
+            TiktokTokenAnswer
+        >(
             { ...parameters, client_key: clientKey },
             this.buildTokenOptions(options),
         );
 
-        return token as unknown as TiktokToken;
+        return token as TiktokToken;
     }
 
     async createWithRefreshToken(
@@ -104,12 +108,15 @@ export class OAuthAPI extends BaseAPI {
     ): Promise<TiktokToken> {
         const clientKey = this.requireClientKey();
 
-        const token = await this.grantClient.token.createWithRefreshToken(
+        const token = await this.grantClient.token.createWithRefreshToken<
+            { client_key: string },
+            TiktokTokenAnswer
+        >(
             { refresh_token: refreshToken, client_key: clientKey },
             this.buildTokenOptions(options),
         );
 
-        return token as unknown as TiktokToken;
+        return token as TiktokToken;
     }
 
     async revoke(token: string, options: RequestCallOptions = {}): Promise<void> {
@@ -162,6 +169,10 @@ export class OAuthAPI extends BaseAPI {
      */
     protected createOAuth2Client(request: ClientOptionsInput | undefined, requireToken: boolean): OAuth2Client {
         // no clientId (TikTok names it client_key) and no scope (it would be added to refresh requests)
+        const endpoint = requireToken ?
+            this.oauth.tokenEndpoint || TIKTOK_TOKEN_ENDPOINT :
+            this.oauth.revocationEndpoint || TIKTOK_REVOCATION_ENDPOINT;
+
         const client = new OAuth2Client({
             request: {
                 errorTransform: stripClientError,
@@ -185,7 +196,7 @@ export class OAuthAPI extends BaseAPI {
             if (failed) {
                 // hapic's Response carries no request
                 throw createClientError({
-                    request: { method: 'POST', url: response.url } as RequestOptions,
+                    request: { method: 'POST', url: response.url || endpoint } as RequestOptions,
                     response,
                 });
             }

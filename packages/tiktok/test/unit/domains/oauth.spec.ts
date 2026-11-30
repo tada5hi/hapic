@@ -68,9 +68,9 @@ describe('src/domains/oauth', () => {
         const client = new TiktokClient({
             request: { transport },
             oauth: {
-                clientKey: 'key', 
-                clientSecret: 'secret', 
-                redirectUri: 'https://app/cb', 
+                clientKey: 'key',
+                clientSecret: 'secret',
+                redirectUri: 'https://app/cb',
             },
         });
 
@@ -99,9 +99,9 @@ describe('src/domains/oauth', () => {
         const client = new TiktokClient({
             request: { transport },
             oauth: {
-                clientKey: 'key', 
-                clientSecret: 'secret', 
-                scope: 'user.info.basic', 
+                clientKey: 'key',
+                clientSecret: 'secret',
+                scope: 'user.info.basic',
             },
         });
 
@@ -138,9 +138,9 @@ describe('src/domains/oauth', () => {
 
     it('throws an HttpResponseError for a 200 OAuth error body', async () => {
         const transport = createTransport(200, {
-            error: 'invalid_grant', 
-            error_description: 'bad', 
-            log_id: 'l', 
+            error: 'invalid_grant',
+            error_description: 'bad',
+            log_id: 'l',
         });
         const client = new TiktokClient({
             request: { transport },
@@ -182,9 +182,9 @@ describe('src/domains/oauth', () => {
 
     it('throws an HttpResponseError for a 400 OAuth error body', async () => {
         const transport = createTransport(400, {
-            error: 'invalid_grant', 
-            error_description: 'bad', 
-            log_id: 'l', 
+            error: 'invalid_grant',
+            error_description: 'bad',
+            log_id: 'l',
         });
         const client = new TiktokClient({
             request: { transport },
@@ -222,6 +222,48 @@ describe('src/domains/oauth', () => {
 
         expect(error.message).not.toContain('topsecret');
         expect(JSON.stringify(error.request)).not.toContain('topsecret');
+    });
+
+    it('keeps the secret out of a thrown 200 OAuth error', async () => {
+        const transport = createTransport(200, { error: 'invalid_grant', log_id: 'l' });
+        const client = new TiktokClient({
+            request: { transport },
+            oauth: { clientKey: 'key', clientSecret: 'topsecret' },
+        });
+
+        const error = await client.oauth.createWithAuthorizationCode({ code: 'c' }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(200);
+        expect(error.message).not.toContain('topsecret');
+        expect(JSON.stringify(error)).not.toContain('topsecret');
+    });
+
+    it('names the token endpoint in a 200 OAuth error without a response URL', async () => {
+        const transport = createTransport(200, { error: 'invalid_grant' });
+        const client = new TiktokClient({
+            request: { transport },
+            oauth: { clientKey: 'key', clientSecret: 'secret' },
+        });
+
+        const error = await client.oauth.createWithAuthorizationCode({ code: 'c' }).catch((e) => e);
+
+        expect(error.request.url).toBe('https://open.tiktokapis.com/v2/oauth/token/');
+        expect(error.message).toContain('(POST https://open.tiktokapis.com/v2/oauth/token/)');
+        expect(error.message).not.toContain('[object Object]');
+    });
+
+    it('names the revocation endpoint in a 200 revoke error without a response URL', async () => {
+        const transport = createTransport(200, { error: 'invalid_request' });
+        const client = new TiktokClient({
+            request: { transport },
+            oauth: { clientKey: 'key', clientSecret: 'secret' },
+        });
+
+        const error = await client.oauth.revoke('tok').catch((e) => e);
+
+        expect(error.request.url).toBe('https://open.tiktokapis.com/v2/oauth/revoke/');
+        expect(error.message).toContain('(POST https://open.tiktokapis.com/v2/oauth/revoke/)');
     });
 
     it('throws client_key_missing before a request', async () => {

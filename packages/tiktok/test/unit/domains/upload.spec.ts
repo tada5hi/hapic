@@ -29,26 +29,26 @@ describe('src/domains/upload (real fetch)', () => {
         });
 
         return {
-            server, 
-            client, 
-            uploadURL: `${server.url}upload?upload_token=secret`, 
+            server,
+            client,
+            uploadURL: `${server.url}upload?upload_token=secret`,
         };
     }
 
     it('sends the bytes of the range', async () => {
         const {
-            server, 
-            client, 
-            uploadURL, 
+            server,
+            client,
+            uploadURL,
         } = await setup();
 
         const result = await client.upload.sendChunk(
             uploadURL,
             new Uint8Array([0, 1, 2, 255]),
             {
-                start: 0, 
-                end: 3, 
-                total: 8, 
+                start: 0,
+                end: 3,
+                total: 8,
                 contentType: 'video/mp4',
             },
         );
@@ -66,9 +66,9 @@ describe('src/domains/upload (real fetch)', () => {
 
     it('streams a chunk with its Content-Length', async () => {
         const {
-            server, 
-            client, 
-            uploadURL, 
+            server,
+            client,
+            uploadURL,
         } = await setup(201);
 
         let index = 0;
@@ -89,9 +89,9 @@ describe('src/domains/upload (real fetch)', () => {
             uploadURL,
             stream,
             {
-                start: 12, 
-                end: 23, 
-                total: 24, 
+                start: 12,
+                end: 23,
+                total: 24,
                 contentType: 'video/webm',
             },
         );
@@ -108,18 +108,18 @@ describe('src/domains/upload (real fetch)', () => {
 
     it('sends no Authorization header', async () => {
         const {
-            server, 
-            client, 
-            uploadURL, 
+            server,
+            client,
+            uploadURL,
         } = await setup();
 
         await client.upload.sendChunk(
             uploadURL,
             new Uint8Array(2),
             {
-                start: 0, 
-                end: 1, 
-                total: 4, 
+                start: 0,
+                end: 1,
+                total: 4,
                 contentType: 'video/mp4',
             },
         );
@@ -134,9 +134,9 @@ describe('src/domains/upload (real fetch)', () => {
             uploadURL,
             new Uint8Array(2),
             {
-                start: 0, 
-                end: 1, 
-                total: 4, 
+                start: 0,
+                end: 1,
+                total: 4,
                 contentType: 'video/mp4',
             },
         ).catch((e) => e);
@@ -153,9 +153,9 @@ describe('src/domains/upload (real fetch)', () => {
             uploadURL,
             new Uint8Array(2),
             {
-                start: 0, 
-                end: 1, 
-                total: 4, 
+                start: 0,
+                end: 1,
+                total: 4,
                 contentType: 'video/mp4',
             },
         ).catch((e) => e);

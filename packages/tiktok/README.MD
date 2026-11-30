@@ -274,9 +274,8 @@ try {
 | `PrivacyLevel`, `SourceType`, `PublishStatus`, `TiktokScope`, `TiktokHeaderName` | enums | Request and answer values, scopes, the chunk headers. |
 | `TIKTOK_API_URL`, `TIKTOK_AUTHORIZATION_ENDPOINT`, `TIKTOK_TOKEN_ENDPOINT`, `TIKTOK_REVOCATION_ENDPOINT` | constants | The defaults. |
 | `TIKTOK_CLIENT_INSTANCE`, `TIKTOK_ERROR_INSTANCE` | symbols | The markers `isClient` and `isTiktokError` check for. |
-| `createTokenHook`, `redactClientError` | functions | The token hook and the error redaction the client uses. |
 | `Config`, `ConfigInput`, `Options`, `OAuthOptions`, `TokenProvider` | types | Client configuration. |
-| `TiktokToken`, `AuthorizeURLParameters`, `AuthorizationCodeParameters`, `OAuthAPIContext` | types | OAuth. |
+| `TiktokToken`, `TiktokTokenAnswer`, `AuthorizeURLParameters`, `AuthorizationCodeParameters`, `OAuthAPIContext` | types | OAuth. |
 | `CreatorInfo`, `PostInfo`, `SourceInfo`, `DirectPostInput`, `InboxUploadInput`, `PublishInit`, `PublishStatusResult` | types | Posting. |
 | `ChunkPlan`, `ChunkInput`, `ChunkResult`, `UploadCallOptions`, `RequestCallOptions`, `BaseAPIContext` | types | Chunks and call options. |
 
