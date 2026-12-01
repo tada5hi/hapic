@@ -5,7 +5,12 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
+import {
+    HeaderName,
+    HookName,
+    MemoryTransport,
+    isHttpResponseError,
+} from 'hapic';
 import { TiktokClient, chunkPlan } from '../../../src';
 
 function setup(status: number, data: unknown, error: unknown = {
@@ -101,14 +106,14 @@ describe('src/domains/publish', () => {
     it('rejects a status answer with an error, its body decoded', async () => {
         const cases = [
             [200, {
-                code: 'invalid_publish_id', 
-                message: 'm', 
-                log_id: 'l', 
+                code: 'invalid_publish_id',
+                message: 'm',
+                log_id: 'l',
             }],
             [400, {
-                code: 'invalid_params', 
-                message: 'm', 
-                log_id: 'l', 
+                code: 'invalid_params',
+                message: 'm',
+                log_id: 'l',
             }],
         ] as const;
 
@@ -121,6 +126,51 @@ describe('src/domains/publish', () => {
             expect(thrown.response.status).toBe(code);
             expect(thrown.response.data.error.code).toBe(error.code);
         }
+    });
+
+    it('gives hooks and the client\'s transformers the decoded status answer, so a 401 can be retried by its body', async () => {
+        let call = 0;
+        const transport = new MemoryTransport({
+            fetch: () => (call++ === 0 ?
+                {
+                    status: 401,
+                    headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+                    body: '{"error":{"code":"access_token_invalid","message":"m","log_id":"l"}}',
+                } :
+                {
+                    status: 200,
+                    headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+                    body: '{"data":{"status":"PUBLISH_COMPLETE","publicaly_available_post_id":[9007199254740993]},"error":{"code":"ok"}}',
+                }),
+        });
+        const seen: unknown[] = [];
+        const client = new TiktokClient({
+            request: {
+                transport,
+                responseTransform: (data: unknown) => {
+                    seen.push(data);
+
+                    return data;
+                },
+            },
+            options: { token: 'expired' },
+        });
+
+        client.on(HookName.RESPONSE_ERROR, (error) => {
+            if ((error.response?.data as any)?.error?.code !== 'access_token_invalid') {
+                throw error;
+            }
+
+            return { ...error.request, bearerToken: 'refreshed' };
+        });
+
+        const status = await client.publish.getStatus('p1');
+
+        expect(status.publicaly_available_post_id).toEqual(['9007199254740993']);
+        expect(transport.requests).toHaveLength(2);
+        expect((transport.requests[1].headers as Headers).get('Authorization')).toBe('Bearer refreshed');
+        expect(seen.every((data) => typeof data === 'object')).toBe(true);
+        expect(seen).toHaveLength(2);
     });
 
     it('rejects a 403 with the response kept', async () => {

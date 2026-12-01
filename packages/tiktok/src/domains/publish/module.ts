@@ -5,13 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { RequestOptions, Response } from 'hapic';
-import {
-    HeaderName,
-    MethodName,
-    isHttpResponseError,
-    isObject,
-} from 'hapic';
+import type { RequestOptions } from 'hapic';
+import { HeaderName, MethodName, isObject } from 'hapic';
 import { parseStatusAnswer } from '../../utils';
 import { BaseAPI } from '../base';
 import { JSON_CONTENT_TYPE } from '../constants';
@@ -63,37 +58,28 @@ export class PublishAPI extends BaseAPI {
         publishId: string,
         options: RequestCallOptions = {},
     ): Promise<PublishStatusResult> {
+        const { responseTransform: transforms = [] } = this.client.defaults;
+
         const request: RequestOptions<'text'> = {
             ...this.withCallOptions(options),
             method: MethodName.POST,
             url: 'v2/post/publish/status/fetch/',
             headers: { [HeaderName.CONTENT_TYPE]: JSON_CONTENT_TYPE },
             body: { publish_id: publishId },
+            // The body is read as text and parsed with the post ids as strings
+            // while it is decoded, so hooks and the client's own transformers
+            // (run after it) see the decoded answer, as for every other method.
             responseType: 'text',
+            responseTransform: [
+                (data: unknown) => (typeof data === 'string' ? parseStatusAnswer(data) ?? data : data),
+                ...(Array.isArray(transforms) ? transforms : [transforms]),
+            ],
         };
 
-        let response: Response<any>;
+        const response = await this.call<unknown, 'text'>(request);
+        const data = response.data as unknown;
 
-        try {
-            response = await this.call<string, 'text'>(request);
-        } catch (error) {
-            // a 4xx or 5xx keeps its body decoded, as every other method's
-            if (isHttpResponseError(error) && error.response && typeof error.response.data === 'string') {
-                error.response.data = parseStatusAnswer(error.response.data) ?? error.response.data;
-            }
-
-            throw error;
-        }
-
-        const data = parseStatusAnswer(response.data);
-
-        response.data = data ?? response.data;
-
-        if (
-            !isObject(data) ||
-            (isObject(data.error) && data.error.code !== 'ok') ||
-            !isObject(data.data)
-        ) {
+        if (!isObject(data) || !isObject(data.data)) {
             throw this.createError(request, response);
         }
 
