@@ -77,9 +77,50 @@ describe('src/domains/publish', () => {
 
         const status = await client.publish.getStatus('p1');
 
-        expect(status).toEqual(data);
+        expect(status).toEqual({ status: 'PUBLISH_COMPLETE', publicaly_available_post_id: ['123'] });
         expect(transport.requests.at(-1)!.url).toBe('https://open.tiktokapis.com/v2/post/publish/status/fetch/');
         expect(bodyOf(transport)).toEqual({ publish_id: 'p1' });
+    });
+
+    it('reads post ids above 2^53 digit for digit', async () => {
+        const raw = '{"data":{"status":"PUBLISH_COMPLETE","publicaly_available_post_id":[9007199254740993, "7400000000000000001"]},"error":{"code":"ok","message":"","log_id":"l"}}';
+        const transport = new MemoryTransport({
+            fetch: () => ({
+                status: 200,
+                headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+                body: raw,
+            }),
+        });
+        const client = new TiktokClient({ request: { transport }, options: { token: 't' } });
+
+        const status = await client.publish.getStatus('p1');
+
+        expect(status.publicaly_available_post_id).toEqual(['9007199254740993', '7400000000000000001']);
+    });
+
+    it('rejects a status answer with an error, its body decoded', async () => {
+        const cases = [
+            [200, {
+                code: 'invalid_publish_id', 
+                message: 'm', 
+                log_id: 'l', 
+            }],
+            [400, {
+                code: 'invalid_params', 
+                message: 'm', 
+                log_id: 'l', 
+            }],
+        ] as const;
+
+        for (const [code, error] of cases) {
+            const { client } = setup(code, {}, error);
+
+            const thrown = await client.publish.getStatus('p1').catch((e) => e);
+
+            expect(isHttpResponseError(thrown)).toBe(true);
+            expect(thrown.response.status).toBe(code);
+            expect(thrown.response.data.error.code).toBe(error.code);
+        }
     });
 
     it('rejects a 403 with the response kept', async () => {

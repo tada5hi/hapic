@@ -32,7 +32,7 @@ export class TiktokAuthorizeAPI extends AuthorizeAPI {
             ...rest,
             client_key: resolveClientKey(clientKey, clientId, this.options.clientId),
             redirect_uri: rest.redirect_uri || this.options.redirectUri,
-            scope: joinScope(scope || this.options.scope),
+            scope: joinScope(scope) ?? joinScope(this.options.scope),
             response_type: 'code',
             code_challenge_method: rest.code_challenge ?
                 rest.code_challenge_method || 'S256' :

@@ -64,6 +64,12 @@ describe('src/utils/chunk', () => {
         expect(codeOf(() => chunkPlan(10_010_000_000))).toBe(TiktokErrorCode.CHUNK_PLAN_INVALID);
     });
 
+    it('refuses one chunk for a video above 64 MB', () => {
+        expect(codeOf(() => chunkPlan(70_000_000, 64_000_000))).toBe(TiktokErrorCode.CHUNK_PLAN_INVALID);
+        expect(chunkPlan(70_000_000, 35_000_000).total_chunk_count).toBe(2);
+        expect(chunkPlan(64_000_000, 64_000_000).total_chunk_count).toBe(1);
+    });
+
     it('keeps the last chunk below 128 MB', () => {
         const plan = chunkPlan(191_999_999, 64_000_000);
 

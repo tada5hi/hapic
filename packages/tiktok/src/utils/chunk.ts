@@ -55,6 +55,10 @@ export function chunkPlan(videoSize: number, chunkSize?: number): ChunkPlan {
         throw invalid('The chunk count must lie within 1 and 1000.');
     }
 
+    if (count === 1 && videoSize > MAX_CHUNK_SIZE) {
+        throw invalid('A video above 64000000 bytes must be sent in two chunks at least.');
+    }
+
     // the 64,000,000 byte cap on the chunk size keeps the last chunk under 128,000,000 bytes
 
     const chunks: ChunkPlan['chunks'] = [];

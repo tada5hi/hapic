@@ -5,7 +5,14 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { HeaderName, MethodName } from 'hapic';
+import type { RequestOptions, Response } from 'hapic';
+import {
+    HeaderName,
+    MethodName,
+    isHttpResponseError,
+    isObject,
+} from 'hapic';
+import { parseStatusAnswer } from '../../utils';
 import { BaseAPI } from '../base';
 import { JSON_CONTENT_TYPE } from '../constants';
 import type { RequestCallOptions } from '../types';
@@ -56,11 +63,41 @@ export class PublishAPI extends BaseAPI {
         publishId: string,
         options: RequestCallOptions = {},
     ): Promise<PublishStatusResult> {
-        return this.post<PublishStatusResult>(
-            'v2/post/publish/status/fetch/',
-            { publish_id: publishId },
-            options,
-        );
+        const request: RequestOptions<'text'> = {
+            ...this.withCallOptions(options),
+            method: MethodName.POST,
+            url: 'v2/post/publish/status/fetch/',
+            headers: { [HeaderName.CONTENT_TYPE]: JSON_CONTENT_TYPE },
+            body: { publish_id: publishId },
+            responseType: 'text',
+        };
+
+        let response: Response<any>;
+
+        try {
+            response = await this.call<string, 'text'>(request);
+        } catch (error) {
+            // a 4xx or 5xx keeps its body decoded, as every other method's
+            if (isHttpResponseError(error) && error.response && typeof error.response.data === 'string') {
+                error.response.data = parseStatusAnswer(error.response.data) ?? error.response.data;
+            }
+
+            throw error;
+        }
+
+        const data = parseStatusAnswer(response.data);
+
+        response.data = data ?? response.data;
+
+        if (
+            !isObject(data) ||
+            (isObject(data.error) && data.error.code !== 'ok') ||
+            !isObject(data.data)
+        ) {
+            throw this.createError(request, response);
+        }
+
+        return data.data as PublishStatusResult;
     }
 
     // -----------------------------------------------------------------------------------

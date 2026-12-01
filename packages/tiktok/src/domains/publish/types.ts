@@ -53,9 +53,10 @@ export type PublishStatusResult = {
     status: `${PublishStatus}`,
     fail_reason?: string,
     /**
-     * TikTok's spelling.
+     * TikTok's spelling. TikTok sends the ids as JSON numbers, which may lie
+     * above 2^53: they are read from the answer's text as strings, digit for digit.
      */
-    publicaly_available_post_id?: Array<number | string>,
+    publicaly_available_post_id?: string[],
     uploaded_bytes?: number,
     downloaded_bytes?: number,
 };

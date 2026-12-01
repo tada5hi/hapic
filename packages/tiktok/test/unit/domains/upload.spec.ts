@@ -128,6 +128,29 @@ describe('src/domains/upload (real fetch)', () => {
         expect(server.requests.at(-1)!.headers.authorization).toBeUndefined();
     });
 
+    it('sends none of the API client\'s default headers, an Authorization among them', async () => {
+        const server = await createFakeServer(() => ({ status: 206 }));
+
+        servers.push(server);
+
+        const client = new TiktokClient({ request: { baseURL: 'http://127.0.0.1:1/', headers: { Authorization: 'Bearer default', 'x-default': '1' } } });
+
+        await client.upload.sendChunk(
+            `${server.url}upload?upload_token=secret`,
+            new Uint8Array(2),
+            {
+                start: 0,
+                end: 1,
+                total: 4,
+                contentType: 'video/mp4',
+            },
+        );
+
+        expect(server.requests.at(-1)!.headers.authorization).toBeUndefined();
+        expect(server.requests.at(-1)!.headers['x-default']).toBeUndefined();
+        expect(client.getHeader('Authorization')).toBe('Bearer default');
+    });
+
     it('sends no per-call token to the upload host', async () => {
         const {
             server,

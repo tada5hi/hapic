@@ -76,6 +76,16 @@ describe('src/oauth2', () => {
         expect(url.searchParams.get('disable_auto_auth')).toBe('1');
     });
 
+    it('falls back to the configured scope for an empty per-call scope', () => {
+        const client = new TiktokClient({ options: { oauth2: { clientId: 'key', scope: ['user.info.basic'] } } });
+
+        for (const scope of [[], '']) {
+            const url = new URL(client.oauth2.authorize.buildURL({ scope: scope as string[] }));
+
+            expect(url.searchParams.get('scope')).toBe('user.info.basic');
+        }
+    });
+
     it('falls back to the configured scope and adds S256 to a code challenge', () => {
         const client = new TiktokClient({ options: { oauth2: { clientId: 'key', scope: ['user.info.basic', 'video.publish'] } } });
         const url = new URL(client.oauth2.authorize.buildURL({ code_challenge: 'cc' }));

@@ -51,7 +51,12 @@ export class TiktokClient extends Client {
 
         this.creator = new CreatorAPI({ client: this, options });
         this.publish = new PublishAPI({ client: this, options });
-        this.upload = new UploadAPI({ client: this, options });
+
+        // The chunks go to TikTok's upload host: a client of their own without
+        // the API client's default headers (an Authorization among them).
+        const { headers, ...uploadRequest } = request;
+
+        this.upload = new UploadAPI({ client: uploadRequest, options });
     }
 
     // -----------------------------------------------------------------------------------

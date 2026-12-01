@@ -21,10 +21,11 @@ Source of truth: [Login Kit for Web](https://developers.tiktok.com/doc/login-kit
 
 ## Differences
 
-- `TiktokOAuth2Client` (`oauth2/module.ts`) takes `@hapic/oauth2` options: `clientId` is sent as `client_key` (authorize URL, grants, revocation; never `client_id`), `extendCreateParameters` adds no `scope` (TikTok refuses one on a refresh), and `TiktokTokenAPI.call` throws an answer with an `error` field (any 2xx) and a token answer without `access_token`, as the OAuth error status is undocumented. A missing client key is `TiktokErrorCode.CLIENT_KEY_MISSING` before any request; an `options.oauth2` instance that is no `TiktokOAuth2Client` is `OAUTH2_CLIENT_INVALID` in the constructor.
+- `TiktokOAuth2Client` (`oauth2/module.ts`) takes `@hapic/oauth2` options: `clientId` is sent as `client_key` (authorize URL, grants, revocation; never `client_id`), `extendCreateParameters` adds no `scope` (TikTok refuses one on a refresh), and `TiktokTokenAPI.call` throws a 2xx answer whose `error` is a string or an object with a `code` other than `ok`, and a token answer without `access_token`, as the OAuth error status is undocumented. A missing client key is `TiktokErrorCode.CLIENT_KEY_MISSING` before any request; an `options.oauth2` instance that is no `TiktokOAuth2Client` is `OAUTH2_CLIENT_INVALID` in the constructor.
 - Every Content Posting request, the body-less `creator_info/query/` included, sends `Content-Type: application/json; charset=UTF-8`, as TikTok's reference shows.
 - `BaseAPI.call` throws a 2xx answer whose `error.code` is not `ok` (e.g. `spam_risk_too_many_posts` on HTTP 200).
 - `sendChunk` gets no token, not even a per-call one (the upload host is no API origin), and redacts the query of `upload_url` in errors.
-- `chunkPlan` defaults to one chunk up to 64,000,000 bytes and to 10,000,000 byte chunks above; the 64,000,000 cap keeps the last chunk below 128,000,000 bytes.
-- An unaudited client may post only `SELF_ONLY` to a private account (`unaudited_client_can_only_post_to_private_accounts`); `PULL_FROM_URL` needs a verified URL prefix. Neither is checked client-side.
-- `publicaly_available_post_id` (TikTok's spelling) is an int64 array, typed `Array<number | string>`; `JSON.parse` may round it.
+- `chunkPlan` defaults to one chunk up to 64,000,000 bytes and to 10,000,000 byte chunks above; the 64,000,000 cap keeps the last chunk below 128,000,000 bytes, and a plan of one chunk for a larger video is refused (TikTok requires chunks above 64 MB).
+- An unaudited client may post only `SELF_ONLY` to a private account (`unaudited_client_can_only_post_to_private_accounts`); `PULL_FROM_URL` needs a URL under a verified domain or a verified URL prefix. Neither is checked client-side.
+- `publicaly_available_post_id` (TikTok's spelling) is an int64 array: `getStatus` reads the answer as text and quotes the array's numbers before `JSON.parse` (`utils/status.ts`), so the ids are strings, digit for digit.
+- `client.upload` runs on a client of its own: the `request` options without `headers`, so an `Authorization` default header never reaches the upload host.

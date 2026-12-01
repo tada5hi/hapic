@@ -45,11 +45,11 @@ const client = createClient({
 | `client.publish` | `PublishAPI` | `initDirectPost(input)` · `initInboxUpload(input)` · `getStatus(publishId)` |
 | `client.upload` | `UploadAPI` | `sendChunk(uploadURL, chunk, input)` |
 
-Every API method takes a last `options` argument with `signal`, `timeout` and a per-call `token` (`sendChunk` also `onUploadProgress`; no token ever reaches the upload host).
+Every method of `creator`, `publish` and `upload` takes a last `options` argument with `signal`, `timeout` and a per-call `token` (`sendChunk` also `onUploadProgress`; no token ever reaches the upload host). The `oauth2` methods take `@hapic/oauth2`'s options instead, without a `token`.
 
 ## Per-call token
 
-Every method's last argument takes a `token` (string or function) for that call only. It wins over `options.token`, goes to the same origins, and is never written to `options`, so concurrent calls for different users on one client keep their tokens apart. `client.setToken(token)` and `client.unsetToken()` change `options.token`.
+Every method of `creator`, `publish` and `upload` takes a `token` (string or function) in its last argument, for that call only. It wins over `options.token`, goes to the same origins, and is never written to `options`, so concurrent calls for different users on one client keep their tokens apart. `client.setToken(token)` and `client.unsetToken()` change `options.token`.
 
 ```typescript
 await Promise.all([
@@ -64,7 +64,7 @@ TikTok answers some refusals with HTTP 200 and an `error.code` other than `ok` (
 
 ## Posting a video
 
-`chunkPlan(videoSize, chunkSize?)` computes TikTok's chunk numbers (5 MB to 64 MB chunks, at most 1000, the last one absorbing the remainder) and the byte range of every chunk.
+`chunkPlan(videoSize, chunkSize?)` computes TikTok's chunk numbers (5 MB to 64 MB chunks, at most 1000, the last one absorbing the remainder, two at least above 64 MB) and the byte range of every chunk.
 
 ```typescript
 import { PrivacyLevel, chunkPlan } from '@hapic/tiktok';

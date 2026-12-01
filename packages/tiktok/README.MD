@@ -228,7 +228,7 @@ chunkPlan(105_000_000, 50_000_000);
 ```
 
 - Without `chunkSize`, a video up to 64,000,000 bytes is one chunk, a larger one is cut into 10,000,000 byte chunks.
-- A `chunkSize` must lie within 5,242,880 and 64,000,000 bytes; a video smaller than it is one chunk.
+- A `chunkSize` must lie within 5,242,880 and 64,000,000 bytes; a video smaller than it is one chunk. A plan of one chunk for a video above 64,000,000 bytes is refused, as TikTok requires chunks above 64 MB.
 - `total_chunk_count` is `floor(videoSize / chunkSize)`, and the last chunk takes the remainder, so it is smaller than twice the chunk size (below 128,000,000 bytes).
 - `chunks` holds inclusive byte ranges, in order.
 - A size that is not a positive safe integer, a chunk size out of range, or more than 1000 chunks throws a `TiktokError` with code `chunk_plan_invalid`.
@@ -308,7 +308,7 @@ try {
 - **An unaudited app posts privately only.** Until TikTok has audited your app for the Content Posting API, a direct post must use `SELF_ONLY` and the account must be private; anything else is refused with `unaudited_client_can_only_post_to_private_accounts`.
 - **`PULL_FROM_URL` needs a verified URL prefix.** TikTok downloads only from a domain or prefix you verified for your app.
 - **Some refusals arrive as HTTP 200.** The client throws them as `HttpResponseError` with the 200 status kept; read `error.response.data.error.code`.
-- **`publicaly_available_post_id` is an int64** (and TikTok's spelling). `JSON.parse` may round an id above 2^53, so do not rely on its last digits.
+- **`publicaly_available_post_id` is an int64** (and TikTok's spelling). `getStatus` returns the ids as strings, read digit for digit from the answer's text, since `JSON.parse` would round an id above 2^53.
 - **No redirect is followed.** The client sets `redirect: 'manual'`, so the token never reaches a redirect target; a `3xx` rejects with an `HttpResponseError` that keeps the status.
 - **The token reaches only the API origin**, `options.token` and a per-call token alike. `sendChunk` sends none, and a request that sets its own `Authorization` header is left as it is.
 - **Each refresh answers a new refresh token.** Store it with the access token; the client keeps no tokens.
