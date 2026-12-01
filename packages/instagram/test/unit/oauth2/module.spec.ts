@@ -169,4 +169,33 @@ describe('src/oauth2', () => {
         expect(client.oauth2.getHeader('x-a')).toBeNull();
         expect(client.oauth2.getBaseURL()).toBeUndefined();
     });
+
+    it('should keep no redirect for an explicit undefined redirect', () => {
+        const client = new InstagramClient({ request: { redirect: undefined, errorTransform: undefined } });
+        const inner = new InstagramOAuth2Client({ request: { redirect: undefined } });
+
+        expect(client.defaults.redirect).toBe('manual');
+        expect(client.defaults.errorTransform).toBeDefined();
+        expect(client.oauth2.defaults.redirect).toBe('manual');
+        expect(inner.defaults.redirect).toBe('manual');
+    });
+
+    it.each([
+        { data: [] },
+        { data: [{ user_id: '1' }] },
+        { access_token: '' },
+        {},
+    ])('should reject a 2xx code exchange without an access token: %j', async (body) => {
+        const transport = createTransport(body);
+        const client = new InstagramClient({
+            request: { transport },
+            options: { oauth2: { ...oauth2, clientSecret: 'the-secret' } },
+        });
+
+        const error = await client.oauth2.token.createWithAuthorizationCode({ code: 'c' }).catch((e) => e);
+
+        expect(isHttpResponseError(error)).toBe(true);
+        expect(error.response.status).toBe(200);
+        expect(JSON.stringify(error)).not.toContain('the-secret');
+    });
 });

@@ -21,12 +21,14 @@ export class InstagramOAuth2Client extends OAuth2Client {
     declare public token: InstagramTokenAPI;
 
     constructor(input: OAuth2ConfigInput = {}) {
+        const request = { ...input.request };
+
+        // an explicit undefined keeps the default too
+        request.redirect ??= 'manual';
+        request.errorTransform ??= stripClientError;
+
         super({
-            request: {
-                redirect: 'manual',
-                errorTransform: stripClientError,
-                ...input.request,
-            },
+            request,
             options: {
                 authorizationEndpoint: INSTAGRAM_AUTHORIZATION_ENDPOINT,
                 tokenEndpoint: INSTAGRAM_TOKEN_ENDPOINT,

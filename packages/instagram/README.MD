@@ -124,7 +124,7 @@ const [a, b] = await Promise.all([
 ```
 
 - Precedence: the per-call token, then `options.token`, then none. An empty per-call token sends no `Authorization`.
-- It goes to the Graph API origin only and is never written to `options`, so concurrent calls for different users on one client keep their tokens apart.
+- It goes to the client's `baseURL` origin only (the Graph API's unless you set another, so set only one you trust) and is never written to `options`, so concurrent calls for different users on one client keep their tokens apart.
 - The long-lived token methods take no `token`: their token is the one in their input.
 
 ## OAuth and tokens
@@ -170,7 +170,8 @@ const refreshed = await client.longLivedToken.refresh({ access_token: long.acces
 | Refresh | `longLivedToken.refresh({ access_token })` | `GET refresh_access_token?grant_type=ig_refresh_token&access_token=...` |
 
 - The code exchange answers `{ data: [{ access_token, user_id, permissions }] }`; `InstagramOAuth2Client` unwraps the first entry, and an older unwrapped answer passes as it is. The result is typed `InstagramTokenAnswer`, so `short.user_id` is `string | number` without a type argument.
-- A `3xx` of the token endpoint rejects with an `HttpResponseError` that keeps no client secret.
+- A `3xx` of the token endpoint rejects with an `HttpResponseError` that keeps no client secret, as does a `2xx` answer without an `access_token` (e.g. an empty `data` array).
+- The code exchange answers no `expires_in` (a short-lived token lasts an hour); the long-lived token's `expires_in` is the one to store.
 - `exchange` and `refresh` resolve `{ access_token, token_type, expires_in }` (`LongLivedToken`). They run on a client of their own, so `options.token` is not attached; any status outside 200 to 299, a `3xx` included, rejects, and a thrown error carries the URL without its query string. Their last parameter takes `signal` and `timeout` (`LongLivedTokenCallOptions`).
 - `InstagramScope` holds `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments` and `instagram_business_manage_messages`. Instagram accepts the scopes comma- or space-separated; an array is joined with spaces by `@hapic/oauth2`.
 - The client does not store tokens: put the long-lived token into `options.token` (`client.setToken(...)`) or pass it per call yourself.
@@ -317,7 +318,7 @@ try {
 - **The publishing limit is documented twice.** Meta's `content_publishing_limit` reference names 50 API-published posts per 24 hours, its content publishing guide 100. Read `getPublishingLimit` (`config.quota_total`, `quota_usage`) rather than relying on either number.
 - **A container expires after 24 hours.** Its status turns `EXPIRED`; create a new one.
 - **No redirect is followed.** The client sets `redirect: 'manual'`, so the token never reaches a redirect target; a `3xx` rejects with an `HttpResponseError` that keeps the status.
-- **The token reaches only the Graph API origin**, `options.token` and a per-call token alike, and only requests without their own `Authorization` header.
+- **The token reaches only the `baseURL` origin**, the Graph API's by default, `options.token` and a per-call token alike, and only requests without their own `Authorization` header. A custom `baseURL` receives the token, so point it only at a host you trust.
 - **The long-lived token calls carry secrets in the query**, as Instagram requires. A thrown error drops the query string; a `request` hook or a log of your own still sees it.
 - **Only Instagram Login.** Facebook Login's resumable upload (`upload_type=resumable`) and its Page-based endpoints are not part of this client.
 

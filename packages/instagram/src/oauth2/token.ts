@@ -17,6 +17,7 @@ import type {
     ResponseData,
     ResponseType,
 } from 'hapic';
+import { isObject } from 'hapic';
 import type { InstagramTokenAnswer } from './types';
 import { unwrapTokenAnswer } from './utils';
 
@@ -42,6 +43,8 @@ export class InstagramTokenAPI extends TokenAPI {
     /**
      * Send a request through BaseAPI.call (any status outside 200 to 299
      * throws) and unwrap an answer `{ data: [ ... ] }` to its first entry.
+     * A 2xx answer without a non-empty `access_token` (e.g. an empty `data`
+     * array) throws an HttpResponseError too.
      *
      * @param options
      */
@@ -51,7 +54,17 @@ export class InstagramTokenAPI extends TokenAPI {
     >(options: RequestOptions<RT>): Promise<Response<ResponseData<RT, T>>> {
         const response = await super.call<T, RT>(options);
 
-        response.data = unwrapTokenAnswer(response.data) as ResponseData<RT, T>;
+        const data = unwrapTokenAnswer(response.data);
+
+        if (
+            !isObject(data) ||
+            typeof data.access_token !== 'string' ||
+            data.access_token.length === 0
+        ) {
+            throw this.createError(options, response);
+        }
+
+        response.data = data as ResponseData<RT, T>;
 
         return response;
     }

@@ -36,7 +36,7 @@ const client = createClient({
 });
 ```
 
-The token is attached only to requests to the Graph API origin, and only when the request sets no `Authorization` header itself.
+The token is attached only to requests to the client's `baseURL` origin (the Graph API's unless you set another, so set only one you trust), and only when the request sets no `Authorization` header itself.
 
 ## Domain APIs
 
@@ -73,6 +73,8 @@ const url = client.oauth2.authorize.buildURL({
 
 const short = await client.oauth2.token.createWithAuthorizationCode({ code }); // InstagramTokenAnswer
 const long = await client.longLivedToken.exchange({ access_token: short.access_token, client_secret: 'my-app-secret' });
+
+client.setToken(long.access_token); // and store it with its expires_in
 
 const me = await client.user.getMe(); // read user_id here, as a string
 ```

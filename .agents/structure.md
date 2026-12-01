@@ -94,7 +94,7 @@ The platform clients (`youtube`, `instagram`) have no `client.ts` (consumers imp
 - Config `{ request, options: { token, oauth2, ... } }`; `options` is the one object the client, its domains and the token hook share; `setToken` / `unsetToken` change `options.token`.
 - `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client` (built from `options.oauth2` without `baseURL` and `headers`, or a passed instance used as is; Instagram accepts only its own subclass and throws `InstagramErrorCode.OAUTH2_CLIENT_INVALID` for any other `OAuth2Client`); its endpoints reject a 3xx through `BaseAPI.call`.
 - The token through `hapic`'s `createBearerTokenHook` with the package's API origins only (never an OAuth endpoint or another origin).
-- Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`.
+- Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`. Instagram's `longLivedToken.exchange` / `refresh` are the exception (`LongLivedTokenCallOptions`, no `token`: their token is in their input).
 - Domain requests go through `hapic`'s `BaseAPI.call` / `createError`; a URL with a credential in its query is requested with a per-request `errorTransform` that drops the query (`utils/redact.ts`, internal).
 - A binary body is sent with `transform: []`; client-side refusals are `YoutubeError` / `InstagramError` with a code.
 
