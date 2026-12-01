@@ -7,7 +7,7 @@
 <p align="center">
     <b>A fetch-based HTTP client for Node.js, browsers and workers.</b><br>
     You stop writing base URL joins, JSON encoding, status checks and timeout plumbing around <code>fetch</code>,<br>
-    and the typed clients for Harbor, Loki, OAuth2, Vault and VictoriaLogs run on the same core.
+    and the typed clients for Harbor, Loki, OAuth2, Vault, VictoriaLogs and YouTube run on the same core.
 </p>
 
 <p align="center">
@@ -101,6 +101,7 @@ The [`hapic` README](./packages/client#readme) covers each step: options, hooks,
 | [`@hapic/oauth2`](./packages/oauth2) | [![npm](https://img.shields.io/npm/v/@hapic/oauth2?label=)](https://www.npmjs.com/package/@hapic/oauth2) | OAuth2 and OpenID Connect: authorize URLs, token requests, userinfo, provider metadata. |
 | [`@hapic/vault`](./packages/vault) | [![npm](https://img.shields.io/npm/v/@hapic/vault?label=)](https://www.npmjs.com/package/@hapic/vault) | [HashiCorp Vault](https://www.vaultproject.io/): key-value engines v1 and v2, mounts. |
 | [`@hapic/victorialogs`](./packages/victorialogs) | [![npm](https://img.shields.io/npm/v/@hapic/victorialogs?label=)](https://www.npmjs.com/package/@hapic/victorialogs) | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/): ingest and query logs. |
+| [`@hapic/youtube`](./packages/youtube) | [![npm](https://img.shields.io/npm/v/@hapic/youtube?label=)](https://www.npmjs.com/package/@hapic/youtube) | [YouTube Data API](https://developers.google.com/youtube/v3): Google OAuth, channel, playlist and video reads, resumable upload with streamed bodies. |
 
 Each service client is a `<Service>Client` that extends `Client` and groups its endpoints into domain APIs (`client.project`, `client.robot`, ...). Hooks, headers, timeouts and the `is*` error guards of the base client work on all of them. The [Building a Service Client](https://hapic.tada5hi.net/guide/building-a-client) guide shows how to write your own.
 

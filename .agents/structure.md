@@ -12,6 +12,7 @@
 | [packages/oauth2](../packages/oauth2)                | `@hapic/oauth2`       | OAuth2 / OpenID Connect client (authorize, token, device authorization, userinfo, provider metadata). |
 | [packages/vault](../packages/vault)                  | `@hapic/vault`        | Client for [HashiCorp Vault](https://www.vaultproject.io/) (key-value v1/v2, mounts). |
 | [packages/victorialogs](../packages/victorialogs)    | `@hapic/victorialogs` | Client for [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) (ingestor, querier). |
+| [packages/youtube](../packages/youtube)              | `@hapic/youtube`      | Client for the [YouTube Data API](https://developers.google.com/youtube/v3/docs) (Google OAuth via `@hapic/oauth2`, channel/playlist item/video reads, resumable upload). |
 | [packages/docs](../packages/docs)                    | `@hapic/docs`         | VitePress documentation site (private, not published).                      |
 
 ## Package Dependency Layers
@@ -28,6 +29,9 @@ Layer 1 (peerDependency: hapic):
   @hapic/oauth2               (packages/oauth2)
   @hapic/vault                (packages/vault)
   @hapic/victorialogs         (packages/victorialogs)
+
+Layer 2 (peerDependency: hapic, @hapic/oauth2):
+  @hapic/youtube              (packages/youtube)
 
 Docs (not published):
   @hapic/docs                 (packages/docs)
@@ -82,6 +86,15 @@ packages/<service>/src/
 ```
 
 `@hapic/oauth2` additionally has an `open-id/` directory (OpenID Connect client, provider metadata, URL helpers). `@hapic/vault` keeps key-value engine variants under `domains/key-value/{v1,v2}.ts`.
+
+The platform client `youtube` has no `client.ts` (consumers import errors and guards from `hapic`). It follows these contracts, each asserted in its specs:
+
+- Config `{ request, options: { token, oauth2, ... } }`; `options` is the one object the client, its domains and the token hook share; `setToken` / `unsetToken` change `options.token`.
+- `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client` (built from `options.oauth2` without `baseURL` and `headers`, or a passed instance used as is); its endpoints reject a 3xx through `BaseAPI.call`.
+- The token through `hapic`'s `createBearerTokenHook` with the package's API origins only (never an OAuth endpoint or another origin).
+- Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`.
+- Domain requests go through `hapic`'s `BaseAPI.call` / `createError`; a URL with a credential in its query is requested with a per-request `errorTransform` that drops the query (`utils/redact.ts`, internal).
+- A binary body is sent with `transform: []`; client-side refusals are `YoutubeError` with a code.
 
 ## Package Exports
 
