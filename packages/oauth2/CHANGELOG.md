@@ -183,6 +183,29 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * peerDependencies
     * hapic bumped from ^2.4.0 to ^2.5.0
 
+## [4.4.0](https://github.com/tada5hi/hapic/compare/oauth2-v4.3.1...oauth2-v4.4.0) (2026-12-01)
+
+
+### Features
+
+* add a bearer token hook and BaseAPI.call, extend oauth2 for provider tokens ([#1152](https://github.com/tada5hi/hapic/issues/1152)) ([bddb22e](https://github.com/tada5hi/hapic/commit/bddb22e61f16f69c4419b4a30660f16becd136e2))
+* **oauth2:** let an extension narrow the device code parameters ([c547511](https://github.com/tada5hi/hapic/commit/c547511f0ca4bb56a7ede0b83f77f36b31f54439))
+* **oauth2:** let an extension narrow the token-exchange audience ([d457123](https://github.com/tada5hi/hapic/commit/d45712317cbae343622085e91a0f919875bd2ea0)), closes [#1149](https://github.com/tada5hi/hapic/issues/1149)
+
+
+### Bug Fixes
+
+* **oauth2:** type the token answer's expires_in as optional ([273825f](https://github.com/tada5hi/hapic/commit/273825f575c2b1c27484100a670bb862b55edcf0)), closes [#1159](https://github.com/tada5hi/hapic/issues/1159)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * hapic bumped from ^3.2.1 to ^3.3.0
+  * peerDependencies
+    * hapic bumped from ^3.2.1 to ^3.3.0
+
 ## [4.3.1](https://github.com/tada5hi/hapic/compare/oauth2-v4.3.0...oauth2-v4.3.1) (2026-11-24)
 
 

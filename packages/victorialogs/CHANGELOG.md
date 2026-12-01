@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.3](https://github.com/tada5hi/hapic/compare/victorialogs-v2.1.2...victorialogs-v2.1.3) (2026-12-01)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * hapic bumped from ^3.2.1 to ^3.3.0
+  * peerDependencies
+    * hapic bumped from ^3.2.1 to ^3.3.0
+
 ## [2.1.2](https://github.com/tada5hi/hapic/compare/victorialogs-v2.1.1...victorialogs-v2.1.2) (2026-11-24)
 
 
