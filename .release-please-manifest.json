@@ -4,6 +4,7 @@
     "packages/instagram": "0.0.0",
     "packages/loki": "2.1.2",
     "packages/oauth2": "4.3.1",
+    "packages/tiktok": "0.0.0",
     "packages/vault": "4.0.2",
     "packages/victorialogs": "2.1.2",
     "packages/youtube": "0.0.0"

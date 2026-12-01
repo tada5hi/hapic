@@ -1,6 +1,6 @@
 # hapic — Agent Guide
 
-**hapic** ("**H**TTP **API** **C**lient") is a tiny, fetch-based HTTP client library and a family of service-specific clients built on top of it. The base `hapic` package provides a thin wrapper around `fetch` with request/response hooks, transformers, authorization helpers, proxy support, and automatic error throwing on non-2xx responses. Sibling packages (`@hapic/harbor`, `@hapic/loki`, `@hapic/oauth2`, `@hapic/vault`, `@hapic/victorialogs`, `@hapic/youtube`, `@hapic/instagram`) extend the base client with typed, domain-oriented APIs for specific backends. Everything runs in Node.js, the browser, and worker environments.
+**hapic** ("**H**TTP **API** **C**lient") is a tiny, fetch-based HTTP client library and a family of service-specific clients built on top of it. The base `hapic` package provides a thin wrapper around `fetch` with request/response hooks, transformers, authorization helpers, proxy support, and automatic error throwing on non-2xx responses. Sibling packages (`@hapic/harbor`, `@hapic/loki`, `@hapic/oauth2`, `@hapic/vault`, `@hapic/victorialogs`, `@hapic/youtube`, `@hapic/instagram`, `@hapic/tiktok`) extend the base client with typed, domain-oriented APIs for specific backends. Everything runs in Node.js, the browser, and worker environments.
 
 ## Quick Reference
 

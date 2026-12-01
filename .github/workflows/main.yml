@@ -81,6 +81,7 @@ jobs:
                     'harbor',
                     'instagram',
                     'oauth2',
+                    'tiktok',
                     'youtube'
                 ]
         steps:
