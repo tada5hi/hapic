@@ -5,12 +5,35 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { RequestBaseOptions } from 'hapic';
-import { BaseAPI as SharedBaseAPI } from 'hapic';
+import type { IClient, RequestBaseOptions } from 'hapic';
+import { BaseAPI as SharedBaseAPI, createClient, isClient } from 'hapic';
 import type { Options } from '../config';
+import { buildRequestOptions, registerTokenHook } from '../utils';
 import type { RequestCallOptions } from './types';
 
 export abstract class BaseAPI extends SharedBaseAPI<Options> {
+    /**
+     * Use the given client as it is, or build a dedicated one from request
+     * options with the package's request defaults and its token hook, so a
+     * standalone domain API sends `options.token` and a per-call token to the
+     * API origins as the YoutubeClient does.
+     *
+     * @param input
+     */
+    override setClient(input?: IClient | RequestBaseOptions) {
+        if (isClient(input)) {
+            this.client = input;
+
+            return;
+        }
+
+        const client = createClient(buildRequestOptions(input));
+
+        registerTokenHook(client, () => this.options || {});
+
+        this.client = client;
+    }
+
     /**
      * Build the request options of a call: its `token` becomes the request's
      * `bearerToken`, which the client's token hook sends to the API origins only.

@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { RequestBaseOptions } from 'hapic';
 import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
-import { YoutubeClient } from '../../../src';
+import { VideoAPI, YoutubeClient } from '../../../src';
 
 function setup(status = 200, body: unknown = {
     kind: 'youtube#videoListResponse',
@@ -53,5 +54,36 @@ describe('src/domains/video', () => {
         expect(isHttpResponseError(error)).toBe(true);
         expect(error.response.status).toBe(400);
         expect(error.response.data.error.message).toBe('bad');
+    });
+
+    it('should send the token of a standalone domain API to the API origin only', async () => {
+        const transport = new MemoryTransport({
+            fetch: () => ({
+                status: 200,
+                headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+                body: {
+                    kind: 'k',
+                    etag: 'e',
+                    items: [],
+                } as any,
+            }),
+        });
+        const api = new VideoAPI({
+            client: { transport } as RequestBaseOptions,
+            options: { token: 'configured', apiKey: 'k' },
+        });
+
+        await api.getMany({ part: 'id', id: 'V1' });
+        await api.getMany({ part: 'id', id: 'V1' }, { token: 'per-call' });
+        await (api as any).client.get('https://elsewhere.test/x');
+
+        const [first, second, foreign] = transport.requests.map((request) => request.headers as Headers);
+
+        expect(new URL(transport.requests[0].url).origin).toBe('https://www.googleapis.com');
+        expect(first.get('Authorization')).toBe('Bearer configured');
+        expect(first.get('x-goog-api-key')).toBe('k');
+        expect(second.get('Authorization')).toBe('Bearer per-call');
+        expect(foreign.get('Authorization')).toBeNull();
+        expect(foreign.get('x-goog-api-key')).toBeNull();
     });
 });

@@ -7,21 +7,12 @@
 
 import { OAuth2Client, isClient as isOAuth2Client } from '@hapic/oauth2';
 import type { BearerToken, ClientOptionsInput } from 'hapic';
-import {
-    Client,
-    HookName,
-    createBearerTokenHook,
-    markInstanceof,
-    stripClientError,
-} from 'hapic';
+import { Client, markInstanceof } from 'hapic';
 import type { ConfigInput, Options } from './config';
 import {
     GOOGLE_AUTHORIZATION_ENDPOINT,
     GOOGLE_REVOCATION_ENDPOINT,
     GOOGLE_TOKEN_ENDPOINT,
-    YOUTUBE_API_URL,
-    YOUTUBE_UPLOAD_URL,
-    YoutubeHeaderName,
 } from './constants';
 import {
     ChannelAPI,
@@ -29,6 +20,7 @@ import {
     UploadAPI,
     VideoAPI,
 } from './domains';
+import { buildRequestOptions, registerTokenHook } from './utils';
 
 export const YOUTUBE_CLIENT_INSTANCE = Symbol.for('@hapic/youtube/YoutubeClient');
 
@@ -48,13 +40,7 @@ export class YoutubeClient extends Client {
     // -----------------------------------------------------------------------------------
 
     constructor(input: ConfigInput = {}) {
-        const request: ClientOptionsInput = {
-            redirect: 'manual',
-            errorTransform: stripClientError,
-            ...input.request,
-        };
-
-        request.baseURL ||= YOUTUBE_API_URL;
+        const request = buildRequestOptions(input.request);
 
         super(request);
 
@@ -65,18 +51,7 @@ export class YoutubeClient extends Client {
 
         this.options = options;
 
-        this.on(HookName.REQUEST, createBearerTokenHook({
-            options,
-            origins: () => [
-                this.getBaseURL(),
-                options.uploadURL || YOUTUBE_UPLOAD_URL,
-            ],
-            headers: (): Record<string, string> => {
-                const { apiKey } = options;
-
-                return apiKey ? { [YoutubeHeaderName.API_KEY]: apiKey } : {};
-            },
-        }));
+        registerTokenHook(this, () => this.options);
 
         this.oauth2 = this.createOAuth2Client(request);
 

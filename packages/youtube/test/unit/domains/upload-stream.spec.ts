@@ -5,7 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { isNetworkError } from 'hapic';
+import { inspect } from 'node:util';
+import { isHttpResponseError, isNetworkError } from 'hapic';
 import { YoutubeClient } from '../../../src';
 import type { FakeServer } from '../../utils/fake-server';
 import { createFakeServer } from '../../utils/fake-server';
@@ -122,5 +123,37 @@ describe('src/domains/upload (real fetch)', () => {
         ).catch((e) => e);
 
         expect(isNetworkError(error)).toBe(true);
+    });
+
+    it('should keep the session credential out of a failed answer\'s response', async () => {
+        const server = await createFakeServer(() => ({
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+            body: '{"error":{"code":404}}',
+        }));
+
+        servers.push(server);
+
+        const client = new YoutubeClient({
+            request: { baseURL: server.url },
+            options: { token: 't', uploadURL: server.url },
+        });
+        const session = `${server.url}session?upload_id=u1`;
+
+        const runs = [
+            () => client.upload.send(session, new Uint8Array(1), { contentLength: 1, contentType: 'video/mp4' }),
+            () => client.upload.getStatus(session, 1),
+        ];
+
+        for (const run of runs) {
+            const error = await run().catch((e) => e);
+
+            expect(isHttpResponseError(error)).toBe(true);
+            expect(error.response.status).toBe(404);
+            expect(error.response.data).toEqual({ error: { code: 404 } });
+            expect(error.response.url).toBe(`${server.url}session`);
+            expect(error.request.url).toBe(`${server.url}session`);
+            expect(inspect(error, { depth: 5 })).not.toContain('upload_id');
+        }
     });
 });

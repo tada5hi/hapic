@@ -301,6 +301,8 @@ try {
         } else {
             console.log(`${status.received} of ${bytes.length} bytes arrived`);
         }
+    } else {
+        throw error;
     }
 }
 ```
@@ -335,7 +337,7 @@ The default export is a `YoutubeClient` with default config, created when the mo
 
 ```typescript
 import { isHttpResponseError, isNetworkError } from 'hapic';
-import { YoutubeErrorCode, createClient, isYoutubeError } from '@hapic/youtube';
+import { createClient, isYoutubeError } from '@hapic/youtube';
 
 const client = createClient({ options: { token: 'ya29.token' } });
 
@@ -346,16 +348,16 @@ try {
         console.error(error.response?.status, error.response?.data);
     } else if (isNetworkError(error)) {
         console.error(error.code);
-    } else if (isYoutubeError(error) && error.code === YoutubeErrorCode.SESSION_URL_INVALID) {
-        // refused before any request was sent
+    } else if (isYoutubeError(error)) {
+        console.error(error.code);
     }
 }
 ```
 
 - A provider failure (any status outside 200 to 299, a `3xx` included) rejects with `hapic`'s `HttpResponseError`; `error.response` keeps the status and the decoded body, so you decide whether a status means refused or unknown.
 - A request without an answer (connection failure, abort, `timeout`) rejects with a `NetworkError`.
-- A refusal before any request is sent is a `YoutubeError` with a `YoutubeErrorCode`: `session_url_missing` or `session_url_invalid`.
-- By default a thrown error keeps no request headers or body (`stripClientError`); the upload methods also drop the query string from `error.request.url` and from the message, so the `upload_id` of a session URL is not logged.
+- A client-side refusal is a `YoutubeError` with a `YoutubeErrorCode`. `send` and `getStatus` throw `session_url_invalid` for a session URL off the upload origin before any request is sent. `createSession` throws `session_url_missing` or `session_url_invalid` after its request, when the answer carries no `Location` or one off the upload origin.
+- By default a thrown error keeps no request headers or body (`stripClientError`); the upload methods also drop the query string from `error.request.url`, `error.response.url` and the message, so the `upload_id` of a session URL is not logged.
 - Import the guards (`isHttpResponseError`, `isNetworkError`, `isClientError`) from `hapic`. See [Error Handling](https://hapic.tada5hi.net/guide/errors).
 
 ## API
