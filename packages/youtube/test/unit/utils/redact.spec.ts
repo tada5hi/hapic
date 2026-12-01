@@ -36,4 +36,29 @@ describe('src/utils/redact', () => {
         expect(output.request.url).toBe('');
         expect(output.message).not.toContain('not a url');
     });
+
+    it('should strip the response URL, also of a frozen response', () => {
+        const url = 'https://up.test/session?upload_id=secret';
+
+        for (const freeze of [false, true]) {
+            const response = Object.assign(new Response('', { status: 404 }), { data: { a: 1 } });
+
+            Object.defineProperty(response, 'url', { value: url, configurable: true });
+
+            if (freeze) {
+                Object.freeze(response);
+            }
+
+            const output = redactClientError(createClientError({
+                request: { method: 'PUT', url },
+                response: response as any,
+            }));
+
+            expect(output.response!.url).toBe('https://up.test/session');
+            expect(output.response!.status).toBe(404);
+            expect(output.response!.data).toEqual({ a: 1 });
+            expect(output.status).toBe(404);
+            expect(JSON.stringify(output.response)).not.toContain('secret');
+        }
+    });
 });
