@@ -7,22 +7,16 @@
 
 import { isClient as isOAuth2Client } from '@hapic/oauth2';
 import type { BearerToken, ClientOptionsInput } from 'hapic';
-import {
-    Client,
-    HookName,
-    createBearerTokenHook,
-    markInstanceof,
-    stripClientError,
-} from 'hapic';
+import { Client, markInstanceof } from 'hapic';
 import type { ConfigInput, Options } from './config';
 import { TiktokError, TiktokErrorCode } from './error';
-import { TIKTOK_API_URL } from './constants';
 import {
     CreatorAPI,
     PublishAPI,
     UploadAPI,
 } from './domains';
 import { TiktokOAuth2Client, isTiktokOAuth2Client } from './oauth2';
+import { buildRequestOptions, registerTokenHook } from './utils';
 
 export const TIKTOK_CLIENT_INSTANCE = Symbol.for('@hapic/tiktok/TiktokClient');
 
@@ -40,13 +34,7 @@ export class TiktokClient extends Client {
     // -----------------------------------------------------------------------------------
 
     constructor(input: ConfigInput = {}) {
-        const request: ClientOptionsInput = {
-            redirect: 'manual',
-            errorTransform: stripClientError,
-            ...input.request,
-        };
-
-        request.baseURL ||= TIKTOK_API_URL;
+        const request = buildRequestOptions(input.request);
 
         super(request);
 
@@ -57,11 +45,7 @@ export class TiktokClient extends Client {
 
         this.options = options;
 
-        // never the upload host of an upload_url: the token stays on the API origin
-        this.on(HookName.REQUEST, createBearerTokenHook({
-            options,
-            origins: () => [this.getBaseURL()],
-        }));
+        registerTokenHook(this, () => this.options);
 
         this.oauth2 = this.createOAuth2Client(request);
 

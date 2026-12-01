@@ -6,17 +6,46 @@
  */
 
 import type {
+    IClient,
     RequestBaseOptions,
     RequestOptions,
     Response,
     ResponseData,
     ResponseType,
 } from 'hapic';
-import { BaseAPI as SharedBaseAPI, isObject } from 'hapic';
+import {
+    BaseAPI as SharedBaseAPI,
+    createClient,
+    isClient,
+    isObject,
+} from 'hapic';
 import type { Options } from '../config';
+import { buildRequestOptions, registerTokenHook } from '../utils';
 import type { RequestCallOptions } from './types';
 
 export abstract class BaseAPI extends SharedBaseAPI<Options> {
+    /**
+     * Use the given client as it is, or build a dedicated one from request
+     * options with the package's request defaults and its token hook, so a
+     * standalone domain API sends `options.token` and a per-call token to the
+     * API origin as the TiktokClient does.
+     *
+     * @param input
+     */
+    override setClient(input?: IClient | RequestBaseOptions) {
+        if (isClient(input)) {
+            this.client = input;
+
+            return;
+        }
+
+        const client = createClient(buildRequestOptions(input));
+
+        registerTokenHook(client, () => this.options || {});
+
+        this.client = client;
+    }
+
     /**
      * Send a request through BaseAPI.call (any status outside 200 to 299
      * throws) and throw for a 2xx answer whose `error.code` is not 'ok'

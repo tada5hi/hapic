@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { inspect } from 'node:util';
 import { isHttpResponseError } from 'hapic';
 import { TiktokClient } from '../../../src';
 import type { FakeServer } from '../../utils/fake-server';
@@ -188,5 +189,7 @@ describe('src/domains/upload (real fetch)', () => {
         expect(error.message).not.toContain('secret');
         expect(error.request.url).not.toContain('secret');
         expect(JSON.stringify(error.request)).not.toContain('secret');
+        expect(error.response.url).toBe(uploadURL.split('?')[0]);
+        expect(inspect(error, { depth: 5 })).not.toContain('secret');
     });
 });

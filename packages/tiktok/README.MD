@@ -278,7 +278,7 @@ try {
 - A provider failure rejects with `hapic`'s `HttpResponseError`: any status outside 200 to 299 (a `3xx` included), and a 2xx whose body is an error (`error.code` other than `ok`, an OAuth body with `error`), with its 2xx status kept. `error.response` keeps the status and the decoded body.
 - A request without an answer (connection failure, abort, `timeout`) rejects with a `NetworkError`.
 - A refusal before any request is sent is a `TiktokError` with a `TiktokErrorCode`: `client_key_missing`, `chunk_plan_invalid`, or `oauth2_client_invalid` (thrown by the constructor).
-- By default a thrown error keeps no request headers or body (`stripClientError`); `sendChunk` also drops the query string from `error.request.url` and from the message.
+- By default a thrown error keeps no request headers or body (`stripClientError`); `sendChunk` also drops the query string from `error.request.url`, `error.response.url` and the message.
 - Import the guards from `hapic`. See [Error Handling](https://hapic.tada5hi.net/guide/errors).
 
 ## API

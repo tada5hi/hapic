@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { RequestBaseOptions } from 'hapic';
 import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
-import { TiktokClient } from '../../../src';
+import { CreatorAPI, TiktokClient } from '../../../src';
 
 function setup(status: number, body: unknown) {
     const transport = new MemoryTransport({
@@ -71,5 +72,24 @@ describe('src/domains/creator', () => {
         expect(isHttpResponseError(error)).toBe(true);
         expect(error.response.status).toBe(200);
         expect(error.response.data.error.code).toBe('spam_risk_too_many_posts');
+    });
+
+    it('sends the token of a standalone domain API to the API origin only', async () => {
+        const { transport } = setup(200, { data: {}, error: { code: 'ok' } });
+        const api = new CreatorAPI({
+            client: { transport } as RequestBaseOptions,
+            options: { token: 'configured' },
+        });
+
+        await api.getInfo();
+        await api.getInfo({ token: 'per-call' });
+        await (api as any).client.get('https://elsewhere.test/x');
+
+        const [first, second, foreign] = transport.requests.map((request) => new Headers(request.headers as any));
+
+        expect(new URL(transport.requests[0].url).origin).toBe('https://open.tiktokapis.com');
+        expect(first.get('authorization')).toBe('Bearer configured');
+        expect(second.get('authorization')).toBe('Bearer per-call');
+        expect(foreign.get('authorization')).toBeNull();
     });
 });

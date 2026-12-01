@@ -6,5 +6,6 @@
  */
 
 export * from './chunk';
+export * from './client';
 export * from './redact';
 export * from './types';
