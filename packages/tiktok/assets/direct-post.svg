@@ -1,0 +1,103 @@
+<svg width="960" height="400" viewBox="0 0 960 400" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tt-dp-title tt-dp-desc">
+    <title id="tt-dp-title">A TikTok direct post with a file upload through @hapic/tiktok</title>
+    <desc id="tt-dp-desc">Step 1: chunkPlan splits the video size into chunks, and publish.initDirectPost posts the post info and the FILE_UPLOAD source info to v2/post/publish/video/init/; it resolves with the publish_id and an upload_url that is valid for one hour. Step 2: upload.sendChunk puts each chunk to the upload_url in byte order with Content-Range bytes start-end/total and without the Authorization header; a 206 answers complete false, more chunks are expected, a 201 answers complete true, all chunks are received, and any other status throws with the upload URL redacted. Step 3: publish.getStatus posts the publish_id to v2/post/publish/status/fetch/ and resolves with the status, for example PUBLISH_COMPLETE with publicaly_available_post_id or FAILED with fail_reason. Every API answer whose error.code is not ok throws, even with HTTP 200.</desc>
+
+    <style>
+        :root {
+            --fg: #1E1B4B;
+            --muted: #575A7B;
+            --panel: #F5F6FC;
+            --panel-edge: #D4D6EC;
+            --card: #FFFFFF;
+            --rail: #8E90B4;
+            --indigo: #6366F1;
+            --accent: #4D7C0F;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --fg: #EEF0FF;
+                --muted: #A3A6C8;
+                --panel: #161A2C;
+                --panel-edge: #3A3F63;
+                --card: #0D1117;
+                --rail: #6A6E96;
+                --indigo: #818CF8;
+                --accent: #A3E635;
+            }
+        }
+        text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: var(--fg); font-size: 13px; }
+        .muted { fill: var(--muted); }
+        .code { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+        .label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); }
+        .panel { fill: var(--panel); stroke: var(--panel-edge); }
+        .card { fill: var(--card); stroke: var(--panel-edge); }
+        .card-indigo { fill: var(--card); stroke: var(--indigo); stroke-width: 1.5; }
+        .card-accent { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+        .rail { stroke: var(--rail); stroke-width: 2; }
+        .accent-indigo { fill: var(--indigo); }
+        .accent { fill: var(--accent); }
+        .arrow-head { fill: var(--rail); }
+    </style>
+
+    <defs>
+        <marker id="tt-dp-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="arrow-head" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+    </defs>
+
+    <!-- 1. plan and init -->
+    <rect class="panel" x="16" y="16" width="280" height="368" rx="18"/>
+    <text class="label" x="36" y="44">1. Plan and init</text>
+    <rect class="card-indigo" x="32" y="58" width="248" height="108" rx="12"/>
+    <text class="code" x="48" y="82">plan = <tspan class="accent-indigo">chunkPlan</tspan>(size)</text>
+    <text class="code" x="48" y="102"><tspan class="accent-indigo">publish.initDirectPost</tspan>({</text>
+    <text class="code" x="64" y="122">post_info,</text>
+    <text class="code" x="64" y="142">source_info: FILE_UPLOAD,</text>
+    <text class="code" x="48" y="158">})</text>
+    <text class="code muted" x="36" y="196">POST v2/post/publish/</text>
+    <text class="code muted" x="36" y="214">video/init/</text>
+    <rect class="card-accent" x="32" y="316" width="248" height="52" rx="10"/>
+    <text class="code accent" x="48" y="338">{ publish_id, upload_url }</text>
+    <text class="muted" x="48" y="357">upload_url valid for one hour</text>
+
+    <path class="rail" d="M296 112 H336" marker-end="url(#tt-dp-head)"/>
+
+    <!-- 2. the chunks -->
+    <rect class="panel" x="340" y="16" width="280" height="368" rx="18"/>
+    <text class="label" x="360" y="44">2. Send the chunks in order</text>
+    <rect class="card-indigo" x="356" y="58" width="248" height="108" rx="12"/>
+    <text class="code" x="372" y="82"><tspan class="accent-indigo">upload.sendChunk</tspan>(</text>
+    <text class="code" x="388" y="102">upload_url, chunk,</text>
+    <text class="code" x="388" y="122">{ start, end, total,</text>
+    <text class="code" x="404" y="142">contentType },</text>
+    <text class="code" x="372" y="158">)</text>
+    <text class="code muted" x="360" y="196">PUT upload_url</text>
+    <text class="code muted" x="360" y="214">Content-Range: bytes a-b/total</text>
+    <text class="code muted" x="360" y="232">no Authorization header</text>
+    <rect class="card-accent" x="356" y="244" width="248" height="52" rx="10"/>
+    <text x="372" y="266">206, more chunks expected</text>
+    <text class="code accent" x="372" y="285">{ complete: false }</text>
+    <rect class="card-accent" x="356" y="302" width="248" height="52" rx="10"/>
+    <text x="372" y="324">201, all chunks received</text>
+    <text class="code accent" x="372" y="343">{ complete: true }</text>
+    <text class="muted" x="372" y="374">other status: throws, URL redacted</text>
+
+    <path class="rail" d="M620 328 C640 328 640 112 660 112" marker-end="url(#tt-dp-head)"/>
+
+    <!-- 3. the status -->
+    <rect class="panel" x="664" y="16" width="280" height="368" rx="18"/>
+    <text class="label" x="684" y="44">3. Fetch the status</text>
+    <rect class="card-indigo" x="680" y="58" width="248" height="108" rx="12"/>
+    <text class="code" x="696" y="82"><tspan class="accent-indigo">publish.getStatus</tspan>(</text>
+    <text class="code" x="712" y="102">publish_id,</text>
+    <text class="code" x="696" y="122">)</text>
+    <text class="code muted" x="684" y="196">POST v2/post/publish/</text>
+    <text class="code muted" x="684" y="214">status/fetch/</text>
+    <rect class="card-accent" x="680" y="244" width="248" height="52" rx="10"/>
+    <text x="696" y="266">PUBLISH_COMPLETE</text>
+    <text class="code accent" x="696" y="285">publicaly_available_post_id</text>
+    <rect class="card" x="680" y="302" width="248" height="52" rx="10"/>
+    <text x="696" y="324">FAILED</text>
+    <text class="code muted" x="696" y="343">fail_reason</text>
+    <text class="muted" x="696" y="374">error.code not ok: throws, also on 200</text>
+</svg>

@@ -27,6 +27,10 @@
             "component": "instagram",
             "initial-version": "0.1.0"
         },
+        "packages/tiktok": {
+            "component": "tiktok",
+            "initial-version": "0.1.0"
+        },
         "packages/youtube": {
             "component": "youtube",
             "initial-version": "0.1.0"

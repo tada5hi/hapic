@@ -13,6 +13,7 @@ Beyond the base `hapic` client, the project ships a family of **service clients*
 | [`@hapic/victorialogs`](/packages/victorialogs) | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) | JSON-line ingestion, LogsQL queries |
 | [`@hapic/youtube`](/packages/youtube) | [YouTube Data API](https://developers.google.com/youtube/v3) | Google OAuth, channel, playlist and video reads, resumable upload |
 | [`@hapic/instagram`](/packages/instagram) | [Instagram API with Instagram Login](https://developers.facebook.com/docs/instagram-platform) | OAuth, long-lived tokens, Reel containers and publishing, media reads |
+| [`@hapic/tiktok`](/packages/tiktok) | [TikTok Content Posting API](https://developers.tiktok.com/doc/content-posting-api-get-started) | OAuth v2 with `client_key`, creator info, direct and inbox posts, chunked upload |
 
 ## What they all share
 
