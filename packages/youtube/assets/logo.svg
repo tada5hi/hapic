@@ -1,0 +1,15 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="yt-logo-title">
+    <title id="yt-logo-title">@hapic/youtube logo: an upload arrow over a progress bar, part of the video received</title>
+    <defs>
+        <linearGradient id="yt-logo-g" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/>
+            <stop offset="1" stop-color="#f97316"/>
+        </linearGradient>
+    </defs>
+    <g stroke="url(#yt-logo-g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M128 136V44M88 84l40-40 40 40"/>
+        <rect x="32" y="168" width="192" height="44" rx="22"/>
+        <!-- the received bytes grow; the static attributes hold the settled state -->
+        <path d="M56 190h96"><animate attributeName="d" from="M56 190h0" to="M56 190h96" begin="0s" dur="1.1s" repeatCount="1" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.2 0.8 0.2 1"/></path>
+    </g>
+</svg>

@@ -1,0 +1,104 @@
+<svg width="960" height="384" viewBox="0 0 960 384" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="yt-up-title yt-up-desc">
+    <title id="yt-up-title">The three steps of a YouTube resumable upload with @hapic/youtube</title>
+    <desc id="yt-up-desc">Step 1: upload.createSession posts the video resource with uploadType=resumable and the X-Upload-Content-Length and X-Upload-Content-Type headers, and resolves with the session URL from the Location header, which must lie on the upload origin. Step 2: upload.send puts the bytes, a Uint8Array or a ReadableStream, to the session URL once; a 200 or 201 resolves with the Video, any other status or a network error throws, and send never resumes. Step 3: when send ends in doubt, upload.getStatus puts an empty body with Content-Range bytes */length; a 200 or 201 answers complete true with the video, a 308 answers complete false with the number of bytes received, and a 404 for an expired session or any other status throws.</desc>
+
+    <style>
+        :root {
+            --fg: #1E1B4B;
+            --muted: #575A7B;
+            --panel: #F5F6FC;
+            --panel-edge: #D4D6EC;
+            --card: #FFFFFF;
+            --rail: #8E90B4;
+            --indigo: #6366F1;
+            --accent: #C2410C;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --fg: #EEF0FF;
+                --muted: #A3A6C8;
+                --panel: #161A2C;
+                --panel-edge: #3A3F63;
+                --card: #0D1117;
+                --rail: #6A6E96;
+                --indigo: #818CF8;
+                --accent: #FB923C;
+            }
+        }
+        text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: var(--fg); font-size: 13px; }
+        .muted { fill: var(--muted); }
+        .code { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+        .label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); }
+        .panel { fill: var(--panel); stroke: var(--panel-edge); }
+        .card { fill: var(--card); stroke: var(--panel-edge); }
+        .card-indigo { fill: var(--card); stroke: var(--indigo); stroke-width: 1.5; }
+        .card-accent { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+        .rail { stroke: var(--rail); stroke-width: 2; }
+        .accent-indigo { fill: var(--indigo); }
+        .accent { fill: var(--accent); }
+        .arrow-head { fill: var(--rail); }
+    </style>
+
+    <defs>
+        <marker id="yt-up-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="arrow-head" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+    </defs>
+
+    <!-- 1. the session -->
+    <rect class="panel" x="16" y="16" width="280" height="352" rx="18"/>
+    <text class="label" x="36" y="44">1. Start a session</text>
+    <rect class="card-indigo" x="32" y="58" width="248" height="88" rx="12"/>
+    <text class="code" x="48" y="82"><tspan class="accent-indigo">upload.createSession</tspan>({</text>
+    <text class="code" x="64" y="102">part, resource,</text>
+    <text class="code" x="64" y="122">contentLength, contentType,</text>
+    <text class="code" x="48" y="140">})</text>
+    <text class="code muted" x="36" y="176">POST videos</text>
+    <text class="code muted" x="36" y="194">?uploadType=resumable</text>
+    <text class="code muted" x="36" y="212">X-Upload-Content-Length</text>
+    <text class="code muted" x="36" y="230">X-Upload-Content-Type</text>
+    <rect class="card-accent" x="32" y="300" width="248" height="52" rx="10"/>
+    <text x="48" y="322">resolves the session URL</text>
+    <text class="muted" x="48" y="341">Location, on the upload origin</text>
+
+    <path class="rail" d="M296 102 H336" marker-end="url(#yt-up-head)"/>
+
+    <!-- 2. the bytes -->
+    <rect class="panel" x="340" y="16" width="280" height="352" rx="18"/>
+    <text class="label" x="360" y="44">2. Send the bytes, once</text>
+    <rect class="card-indigo" x="356" y="58" width="248" height="88" rx="12"/>
+    <text class="code" x="372" y="82"><tspan class="accent-indigo">upload.send</tspan>(sessionURL, body, {</text>
+    <text class="code" x="388" y="102">contentLength,</text>
+    <text class="code" x="388" y="122">contentType,</text>
+    <text class="code" x="372" y="140">})</text>
+    <text class="code muted" x="360" y="176">PUT session URL</text>
+    <text class="code muted" x="360" y="194">Uint8Array or ReadableStream</text>
+    <text class="code muted" x="360" y="212">Content-Length: contentLength</text>
+    <rect class="card-accent" x="356" y="240" width="248" height="52" rx="10"/>
+    <text x="372" y="262">200 or 201</text>
+    <text class="code accent" x="372" y="281">resolves the Video</text>
+    <rect class="card" x="356" y="300" width="248" height="52" rx="10"/>
+    <text x="372" y="322">other status, network error</text>
+    <text class="muted" x="372" y="341">throws; send never resumes</text>
+
+    <path class="rail" d="M620 326 C640 326 640 102 660 102" marker-end="url(#yt-up-head)"/>
+
+    <!-- 3. the doubt -->
+    <rect class="panel" x="664" y="16" width="280" height="352" rx="18"/>
+    <text class="label" x="684" y="44">3. Resolve a doubt</text>
+    <rect class="card-indigo" x="680" y="58" width="248" height="88" rx="12"/>
+    <text class="code" x="696" y="82"><tspan class="accent-indigo">upload.getStatus</tspan>(</text>
+    <text class="code" x="712" y="102">sessionURL,</text>
+    <text class="code" x="712" y="122">contentLength,</text>
+    <text class="code" x="696" y="140">)</text>
+    <text class="code muted" x="684" y="176">PUT session URL, empty body</text>
+    <text class="code muted" x="684" y="194">Content-Range: bytes */n</text>
+    <rect class="card-accent" x="680" y="206" width="248" height="52" rx="10"/>
+    <text x="696" y="228">200 or 201</text>
+    <text class="code accent" x="696" y="247">{ complete: true, video }</text>
+    <rect class="card-accent" x="680" y="264" width="248" height="52" rx="10"/>
+    <text x="696" y="286">308, bytes 0 to n received</text>
+    <text class="code accent" x="696" y="305">{ complete: false, received }</text>
+    <rect class="card" x="680" y="322" width="248" height="30" rx="10"/>
+    <text class="muted" x="696" y="342">404 (expired) or other: throws</text>
+</svg>

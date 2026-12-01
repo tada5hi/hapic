@@ -11,6 +11,7 @@ Beyond the base `hapic` client, the project ships a family of **service clients*
 | [`@hapic/vault`](/packages/vault) | [HashiCorp Vault](https://www.vaultproject.io/) | key-value v1 & v2 secret engines, mount management |
 | [`@hapic/loki`](/packages/loki) | [Grafana Loki](https://grafana.com/oss/loki/) | push streams, LogQL instant & range queries, deletion requests |
 | [`@hapic/victorialogs`](/packages/victorialogs) | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) | JSON-line ingestion, LogsQL queries |
+| [`@hapic/youtube`](/packages/youtube) | [YouTube Data API](https://developers.google.com/youtube/v3) | Google OAuth, channel, playlist and video reads, resumable upload |
 
 ## What they all share
 

@@ -17,7 +17,7 @@
 - After making changes, **always build the affected package and run the linter** on the changed files. Use `npm run build` / `npm run lint` (Nx caches results, so re-runs are cheap).
 - When changing the base `hapic` package, build it before testing service clients — they `peerDepend` on it and Nx will rebuild it via `^build`.
 - When changing user-facing behavior, update the VitePress docs under `packages/docs/src/guide/`.
-- Never duplicate base types/helpers into a service package — re-export them from `hapic` (see each package's `client.ts`).
+- Never duplicate base types/helpers into a service package — re-export them from `hapic` (see each package's `client.ts`; the platform client `youtube` has none and consumers import from `hapic`).
 
 ## Code Style
 
@@ -106,11 +106,11 @@ Releases are automated by [release-please](https://github.com/googleapis/release
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/main.yml`) on push/PR to `master`: **install → build → (lint ‖ test matrix) → release + docs deploy**. The test matrix covers `client`, `harbor`, `oauth2` only. Docs deploy publishes the VitePress site to GitHub Pages (`hapic.tada5hi.net`) on `master`. See [testing.md](testing.md#ci-pipeline). Reusable composite actions live in `.github/actions/{install,build}`.
+GitHub Actions (`.github/workflows/main.yml`) on push/PR to `master`: **install → build → (lint ‖ test matrix) → release + docs deploy**. The test matrix covers `client`, `harbor`, `oauth2` and `youtube`. Docs deploy publishes the VitePress site to GitHub Pages (`hapic.tada5hi.net`) on `master`. See [testing.md](testing.md#ci-pipeline). Reusable composite actions live in `.github/actions/{install,build}`.
 
 ## References
 
-Each service client mirrors an upstream HTTP API. Its reference file in [`.agents/references/`](references/) names the upstream source of truth and maps upstream endpoints to this project's domain methods: [harbor](references/harbor.md), [loki](references/loki.md), [oauth2](references/oauth2.md), [vault](references/vault.md), [victorialogs](references/victorialogs.md). Reference files are read on demand and are not imported by `CLAUDE.md`.
+Each service client mirrors an upstream HTTP API. Its reference file in [`.agents/references/`](references/) names the upstream source of truth and maps upstream endpoints to this project's domain methods: [harbor](references/harbor.md), [loki](references/loki.md), [oauth2](references/oauth2.md), [vault](references/vault.md), [victorialogs](references/victorialogs.md), [youtube](references/youtube.md). Reference files are read on demand and are not imported by `CLAUDE.md`.
 
 When looking something up in an upstream API or its source, update the matching reference file with:
 

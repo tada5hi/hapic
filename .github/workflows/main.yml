@@ -79,7 +79,8 @@ jobs:
                 package: [
                     'client',
                     'harbor',
-                    'oauth2'
+                    'oauth2',
+                    'youtube'
                 ]
         steps:
             -   name: Checkout
