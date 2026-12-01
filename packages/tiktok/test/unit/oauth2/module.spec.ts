@@ -342,4 +342,14 @@ describe('src/oauth2', () => {
         expect(client.oauth2.getHeader('x-a')).toBeNull();
         expect(client.oauth2.getBaseURL()).toBeUndefined();
     });
+
+    it('keeps no redirect for an explicit undefined redirect', () => {
+        const client = new TiktokClient({ request: { redirect: undefined, errorTransform: undefined } });
+        const inner = new TiktokOAuth2Client({ request: { redirect: undefined } });
+
+        expect(client.defaults.redirect).toBe('manual');
+        expect(client.defaults.errorTransform).toBeDefined();
+        expect(client.oauth2.defaults.redirect).toBe('manual');
+        expect(inner.defaults.redirect).toBe('manual');
+    });
 });

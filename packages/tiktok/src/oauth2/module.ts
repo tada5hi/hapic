@@ -29,12 +29,14 @@ export class TiktokOAuth2Client extends OAuth2Client {
     declare public token: TiktokTokenAPI;
 
     constructor(input: OAuth2ConfigInput = {}) {
+        const request = { ...input.request };
+
+        // an explicit undefined keeps the default too
+        request.redirect ??= 'manual';
+        request.errorTransform ??= stripClientError;
+
         super({
-            request: {
-                redirect: 'manual',
-                errorTransform: stripClientError,
-                ...input.request,
-            },
+            request,
             options: {
                 authorizationEndpoint: TIKTOK_AUTHORIZATION_ENDPOINT,
                 tokenEndpoint: TIKTOK_TOKEN_ENDPOINT,

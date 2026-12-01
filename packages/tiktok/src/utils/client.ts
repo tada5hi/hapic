@@ -22,11 +22,11 @@ import { TIKTOK_API_URL } from '../constants';
  * @param input
  */
 export function buildRequestOptions(input: ClientOptionsInput = {}): ClientOptionsInput {
-    const output: ClientOptionsInput = {
-        redirect: 'manual',
-        errorTransform: stripClientError,
-        ...input,
-    };
+    const output: ClientOptionsInput = { ...input };
+
+    // an explicit undefined keeps the default too
+    output.redirect ??= 'manual';
+    output.errorTransform ??= stripClientError;
 
     output.baseURL ||= TIKTOK_API_URL;
 
