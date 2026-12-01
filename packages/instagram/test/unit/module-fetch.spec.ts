@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { inspect } from 'node:util';
 import { isHttpResponseError } from 'hapic';
 import { InstagramClient } from '../../src';
 import type { FakeServer } from '../utils/fake-server';
@@ -75,6 +76,9 @@ describe('src/module (real fetch)', () => {
         expect(isHttpResponseError(error)).toBe(true);
         expect(error.response.status).toBe(302);
         expect(error.request.url).toBe(`${origin.url}access_token`);
+        expect(error.response.url).toBe(`${origin.url}access_token`);
+        expect(inspect(error, { depth: 5 })).not.toContain('the-secret');
+        expect(inspect(error, { depth: 5 })).not.toContain('short-token');
         expect(JSON.stringify(error)).not.toContain('the-secret');
         expect(JSON.stringify(error)).not.toContain('short-token');
         expect(origin.requests[0].headers.authorization).toBeUndefined();

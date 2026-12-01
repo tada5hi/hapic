@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { RequestBaseOptions } from 'hapic';
 import { HeaderName, MemoryTransport, isHttpResponseError } from 'hapic';
-import { InstagramClient } from '../../../src';
+import { InstagramClient, LongLivedTokenAPI, MediaAPI } from '../../../src';
 
 function setup(body: unknown, status = 200) {
     const transport = new MemoryTransport({
@@ -101,5 +102,36 @@ describe('src/domains/media', () => {
         expect(url.searchParams.get('before')).toBe('b');
         expect(url.searchParams.get('since')).toBe('1');
         expect(url.searchParams.get('until')).toBe('2');
+    });
+
+    it('should send the token of a standalone domain API to the API origin only', async () => {
+        const transport = new MemoryTransport({
+            fetch: () => ({
+                status: 200,
+                headers: { [HeaderName.CONTENT_TYPE]: 'application/json' },
+                body: { id: 'm1' } as any,
+            }),
+        });
+        const api = new MediaAPI({
+            client: { transport } as RequestBaseOptions,
+            options: { token: 'configured' },
+        });
+        const longLived = new LongLivedTokenAPI({
+            client: { transport } as RequestBaseOptions,
+            options: { token: 'configured' },
+        });
+
+        await api.getOne('m1');
+        await api.getOne('m1', {}, { token: 'per-call' });
+        await (api as any).client.get('https://elsewhere.test/x');
+        await longLived.refresh({ access_token: 'long' });
+
+        const [first, second, foreign, refresh] = transport.requests.map((request) => request.headers as Headers);
+
+        expect(new URL(transport.requests[0].url).origin).toBe('https://graph.instagram.com');
+        expect(first.get('Authorization')).toBe('Bearer configured');
+        expect(second.get('Authorization')).toBe('Bearer per-call');
+        expect(foreign.get('Authorization')).toBeNull();
+        expect(refresh.get('Authorization')).toBeNull();
     });
 });

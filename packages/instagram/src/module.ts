@@ -7,16 +7,9 @@
 
 import { isClient as isOAuth2Client } from '@hapic/oauth2';
 import type { BearerToken, ClientOptionsInput } from 'hapic';
-import {
-    Client,
-    HookName,
-    createBearerTokenHook,
-    markInstanceof,
-    stripClientError,
-} from 'hapic';
+import { Client, markInstanceof } from 'hapic';
 import type { ConfigInput, Options } from './config';
 import { InstagramError, InstagramErrorCode } from './error';
-import { INSTAGRAM_GRAPH_URL } from './constants';
 import {
     ContainerAPI,
     LongLivedTokenAPI,
@@ -24,6 +17,7 @@ import {
     UserAPI,
 } from './domains';
 import { InstagramOAuth2Client, isInstagramOAuth2Client } from './oauth2';
+import { buildRequestOptions, registerTokenHook } from './utils';
 
 export const INSTAGRAM_CLIENT_INSTANCE = Symbol.for('@hapic/instagram/InstagramClient');
 
@@ -43,13 +37,7 @@ export class InstagramClient extends Client {
     // -----------------------------------------------------------------------------------
 
     constructor(input: ConfigInput = {}) {
-        const request: ClientOptionsInput = {
-            redirect: 'manual',
-            errorTransform: stripClientError,
-            ...input.request,
-        };
-
-        request.baseURL ||= INSTAGRAM_GRAPH_URL;
+        const request = buildRequestOptions(input.request);
 
         super(request);
 
@@ -60,10 +48,7 @@ export class InstagramClient extends Client {
 
         this.options = options;
 
-        this.on(HookName.REQUEST, createBearerTokenHook({
-            options,
-            origins: () => [this.getBaseURL()],
-        }));
+        registerTokenHook(this, () => this.options);
 
         // The inner clients keep the request defaults (redirect: 'manual',
         // errorTransform, transport, ...) but not the default headers.

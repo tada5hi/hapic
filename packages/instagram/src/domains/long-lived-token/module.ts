@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { MethodName } from 'hapic';
-import { redactClientError } from '../../utils';
+import type { IClient, RequestBaseOptions } from 'hapic';
+import { MethodName, createClient, isClient } from 'hapic';
+import { buildRequestOptions, redactClientError } from '../../utils';
 import { BaseAPI } from '../base';
 import type {
     LongLivedToken,
@@ -22,6 +23,18 @@ import type {
  * 299, a redirect included, throws.
  */
 export class LongLivedTokenAPI extends BaseAPI {
+    /**
+     * Use the given client as it is, or build a dedicated one from request
+     * options with the package's request defaults but without the token hook.
+     *
+     * @param input
+     */
+    override setClient(input?: IClient | RequestBaseOptions) {
+        this.client = isClient(input) ?
+            input :
+            createClient(buildRequestOptions(input));
+    }
+
     /**
      * Exchange a short-lived token for a long-lived one (GET access_token).
      *

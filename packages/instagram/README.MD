@@ -284,7 +284,7 @@ try {
 
 - A provider failure (any status outside 200 to 299, a `3xx` included) rejects with `hapic`'s `HttpResponseError`; `error.response` keeps the status and the decoded body, so you decide whether a status means refused or unknown.
 - A request without an answer (connection failure, abort, `timeout`) rejects with a `NetworkError`.
-- By default a thrown error keeps no request headers or body (`stripClientError`); the long-lived token calls also drop the query string from `error.request.url` and from the message.
+- By default a thrown error keeps no request headers or body (`stripClientError`); the long-lived token calls also drop the query string from `error.request.url`, `error.response.url` and the message.
 - A client-side refusal rejects or throws an `InstagramError` with an `InstagramErrorCode`: `publishing_limit_missing` (a publishing limit answer without an entry) or `oauth2_client_invalid` (an `options.oauth2` instance that is no `InstagramOAuth2Client`, thrown by the constructor); `isInstagramError` guards it.
 - Import the other guards from `hapic`. See [Error Handling](https://hapic.tada5hi.net/guide/errors).
 
