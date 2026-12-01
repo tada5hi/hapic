@@ -247,6 +247,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [3.3.0](https://github.com/tada5hi/hapic/compare/client-v3.2.1...client-v3.3.0) (2026-12-01)
+
+
+### Features
+
+* add a bearer token hook and BaseAPI.call, extend oauth2 for provider tokens ([#1152](https://github.com/tada5hi/hapic/issues/1152)) ([bddb22e](https://github.com/tada5hi/hapic/commit/bddb22e61f16f69c4419b4a30660f16becd136e2))
+* let stripClientError keep the cause ([ccbf993](https://github.com/tada5hi/hapic/commit/ccbf993144cee9c40be695b8405692ea186bde33)), closes [#1148](https://github.com/tada5hi/hapic/issues/1148)
+
 ## [3.2.1](https://github.com/tada5hi/hapic/compare/client-v3.2.0...client-v3.2.1) (2026-11-24)
 
 

@@ -1,6 +1,6 @@
 {
     "name": "@hapic/instagram",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Typed HTTP client for the Instagram API with Instagram Login: OAuth, long-lived tokens, Reels and media.",
     "type": "module",
     "main": "dist/index.mjs",
@@ -47,12 +47,12 @@
     },
     "homepage": "https://github.com/tada5hi/hapic#readme",
     "devDependencies": {
-        "@hapic/oauth2": "^4.3.1",
-        "hapic": "^3.2.1"
+        "@hapic/oauth2": "^4.4.0",
+        "hapic": "^3.3.0"
     },
     "peerDependencies": {
-        "@hapic/oauth2": "^4.3.1",
-        "hapic": "^3.2.1"
+        "@hapic/oauth2": "^4.4.0",
+        "hapic": "^3.3.0"
     },
     "publishConfig": {
         "access": "public"
