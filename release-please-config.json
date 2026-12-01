@@ -23,6 +23,10 @@
         "packages/victorialogs": {
             "component": "victorialogs"
         },
+        "packages/instagram": {
+            "component": "instagram",
+            "initial-version": "0.1.0"
+        },
         "packages/youtube": {
             "component": "youtube",
             "initial-version": "0.1.0"

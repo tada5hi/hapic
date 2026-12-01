@@ -33,7 +33,7 @@ All current tests are unit tests. They instantiate a `Client`, a service client 
 
 There are **no integration tests** against live services and **no Docker/infrastructure** requirements — tests run fully in-process.
 
-The platform clients (`youtube`) test their domains on `hapic`'s `MemoryTransport`. Behaviour that depends on the real `fetch` (a streamed `ReadableStream` body with its `Content-Length`, raw `Uint8Array` bytes, a body stream that errors, a redirect that must not be followed, the token kept off another origin) is tested against a loopback `node:http` server (`127.0.0.1`, port 0) in the package's `test/utils/fake-server.ts` (`test/unit/module-fetch.spec.ts`). Each has a wiring spec `test/unit/module.spec.ts` (token origins, `setToken`, per-call precedence on every domain method, concurrent per-call tokens, own `Authorization`, the inner OAuth2 client). Never call a real provider.
+The platform clients (`youtube`, `instagram`) test their domains on `hapic`'s `MemoryTransport`. Behaviour that depends on the real `fetch` (a streamed `ReadableStream` body with its `Content-Length`, raw `Uint8Array` bytes, a body stream that errors, a redirect that must not be followed, the token kept off another origin) is tested against a loopback `node:http` server (`127.0.0.1`, port 0) in the package's `test/utils/fake-server.ts` (`test/unit/module-fetch.spec.ts`). Each has a wiring spec `test/unit/module.spec.ts` (token origins, `setToken`, per-call precedence on every domain method, concurrent per-call tokens, own `Authorization`, the inner OAuth2 client). Never call a real provider.
 
 ## Test Helpers & Fixtures
 
@@ -69,10 +69,10 @@ GitHub Actions (`.github/workflows/main.yml`) runs on push/PR to `master`:
 
 ```
 install → build → ├─ lint  (npm run lint)
-                  └─ tests (matrix: client, harbor, oauth2, youtube)  → release (release-please) + docs deploy
+                  └─ tests (matrix: client, harbor, instagram, oauth2, youtube)  → release (release-please) + docs deploy
 ```
 
-> **Note:** the CI test matrix runs `client`, `harbor`, `oauth2` and `youtube`. `loki`, `vault`, and `victorialogs` have local test suites but are **not** in the CI matrix — run them locally (`npm run test --workspace=packages/<pkg>`) when changing them. A separate `codecov.yml` workflow uploads coverage.
+> **Note:** the CI test matrix runs `client`, `harbor`, `instagram`, `oauth2` and `youtube`. `loki`, `vault`, and `victorialogs` have local test suites but are **not** in the CI matrix — run them locally (`npm run test --workspace=packages/<pkg>`) when changing them. A separate `codecov.yml` workflow uploads coverage.
 
 ## Writing New Tests
 

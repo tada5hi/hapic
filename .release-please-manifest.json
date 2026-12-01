@@ -1,6 +1,7 @@
 {
     "packages/client": "3.2.1",
     "packages/harbor": "4.0.2",
+    "packages/instagram": "0.0.0",
     "packages/loki": "2.1.2",
     "packages/oauth2": "4.3.1",
     "packages/vault": "4.0.2",
