@@ -13,6 +13,7 @@
 | [packages/vault](../packages/vault)                  | `@hapic/vault`        | Client for [HashiCorp Vault](https://www.vaultproject.io/) (key-value v1/v2, mounts). |
 | [packages/victorialogs](../packages/victorialogs)    | `@hapic/victorialogs` | Client for [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) (ingestor, querier). |
 | [packages/youtube](../packages/youtube)              | `@hapic/youtube`      | Client for the [YouTube Data API](https://developers.google.com/youtube/v3/docs) (Google OAuth via `@hapic/oauth2`, channel/playlist item/video reads, resumable upload). |
+| [packages/instagram](../packages/instagram)          | `@hapic/instagram`    | Client for the [Instagram API with Instagram Login](https://developers.facebook.com/docs/instagram-platform) (OAuth via `@hapic/oauth2`, long-lived tokens, Reel containers, publish, media reads). |
 | [packages/docs](../packages/docs)                    | `@hapic/docs`         | VitePress documentation site (private, not published).                      |
 
 ## Package Dependency Layers
@@ -32,6 +33,7 @@ Layer 1 (peerDependency: hapic):
 
 Layer 2 (peerDependency: hapic, @hapic/oauth2):
   @hapic/youtube              (packages/youtube)
+  @hapic/instagram            (packages/instagram)
 
 Docs (not published):
   @hapic/docs                 (packages/docs)
@@ -87,14 +89,14 @@ packages/<service>/src/
 
 `@hapic/oauth2` additionally has an `open-id/` directory (OpenID Connect client, provider metadata, URL helpers). `@hapic/vault` keeps key-value engine variants under `domains/key-value/{v1,v2}.ts`.
 
-The platform client `youtube` has no `client.ts` (consumers import errors and guards from `hapic`). It follows these contracts, each asserted in its specs:
+The platform clients (`youtube`, `instagram`) have no `client.ts` (consumers import errors and guards from `hapic`); `instagram` adds `oauth2/` (an `OAuth2Client` subclass with its `TokenAPI`, plus its `is*` guard). They share these contracts, each asserted in their specs:
 
 - Config `{ request, options: { token, oauth2, ... } }`; `options` is the one object the client, its domains and the token hook share; `setToken` / `unsetToken` change `options.token`.
-- `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client` (built from `options.oauth2` without `baseURL` and `headers`, or a passed instance used as is); its endpoints reject a 3xx through `BaseAPI.call`.
+- `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client` (built from `options.oauth2` without `baseURL` and `headers`, or a passed instance used as is; Instagram accepts only its own subclass and throws `InstagramErrorCode.OAUTH2_CLIENT_INVALID` for any other `OAuth2Client`); its endpoints reject a 3xx through `BaseAPI.call`.
 - The token through `hapic`'s `createBearerTokenHook` with the package's API origins only (never an OAuth endpoint or another origin).
-- Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`.
+- Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`. Instagram's `longLivedToken.exchange` / `refresh` are the exception (`LongLivedTokenCallOptions`, no `token`: their token is in their input).
 - Domain requests go through `hapic`'s `BaseAPI.call` / `createError`; a URL with a credential in its query is requested with a per-request `errorTransform` that drops the query (`utils/redact.ts`, internal).
-- A binary body is sent with `transform: []`; client-side refusals are `YoutubeError` with a code.
+- A binary body is sent with `transform: []`; client-side refusals are `YoutubeError` / `InstagramError` with a code.
 
 ## Package Exports
 

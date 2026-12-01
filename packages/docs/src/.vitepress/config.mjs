@@ -106,6 +106,7 @@ export default defineConfig({
                         { text: '@hapic/loki', link: '/packages/loki' },
                         { text: '@hapic/victorialogs', link: '/packages/victorialogs' },
                         { text: '@hapic/youtube', link: '/packages/youtube' },
+                        { text: '@hapic/instagram', link: '/packages/instagram' },
                     ],
                 },
             ],

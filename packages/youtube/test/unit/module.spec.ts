@@ -266,6 +266,14 @@ describe('src/module', () => {
             expect(client.oauth2.getBaseURL()).toBeUndefined();
         });
 
+        it('should keep no redirect for an explicit undefined redirect', () => {
+            const client = new YoutubeClient({ request: { redirect: undefined, errorTransform: undefined } });
+
+            expect(client.defaults.redirect).toBe('manual');
+            expect(client.defaults.errorTransform).toBeDefined();
+            expect(client.oauth2.defaults.redirect).toBe('manual');
+        });
+
         it.each([
             ['token', (client: YoutubeClient) => client.oauth2.token.createWithRefreshToken({ refresh_token: 'r' })],
             ['revocation', (client: YoutubeClient) => client.oauth2.token.revoke({ token: 'r' })],

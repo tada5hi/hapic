@@ -79,6 +79,7 @@ jobs:
                 package: [
                     'client',
                     'harbor',
+                    'instagram',
                     'oauth2',
                     'youtube'
                 ]

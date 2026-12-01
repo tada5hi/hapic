@@ -1,0 +1,14 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ig-logo-title">
+    <title id="ig-logo-title">@hapic/instagram logo: a portrait Reel frame with a check, a finished container ready to publish</title>
+    <defs>
+        <linearGradient id="ig-logo-g" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/>
+            <stop offset="1" stop-color="#ec4899"/>
+        </linearGradient>
+    </defs>
+    <g stroke="url(#ig-logo-g)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <rect x="70" y="28" width="116" height="200" rx="22"/>
+        <!-- the check is drawn once processing has finished; the static attributes hold the settled state -->
+        <path d="M100 130l20 20 38-40" stroke-dasharray="84" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="84;84;0" keyTimes="0;0.4;1" begin="0s" dur="1.2s" repeatCount="1" fill="freeze"/></path>
+    </g>
+</svg>
