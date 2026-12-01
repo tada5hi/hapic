@@ -152,4 +152,31 @@ describe('src/domains/token', () => {
         expect(token).toEqual({ ...tokenGrantResponse });
         expect(transport.requests.at(-1)!.url).toBe('https://example.com/oauth/token');
     });
+
+    it('should keep expires_in only when the server sends a number', async () => {
+        const answers: Record<string, unknown>[] = [
+            { access_token: 'a' },
+            { access_token: 'a', expires_in: '3600' },
+            { access_token: 'a', expires_in: 3600 },
+        ];
+        const transport = new MemoryTransport({
+            fetch: () => ({
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+                body: answers.shift() as any,
+            }),
+        });
+        const api = new TokenAPI({ options: { tokenEndpoint: 'https://example.com/token' } });
+
+        api.setClient(createClient({ transport }));
+
+        const missing = await api.createWithClientCredentials();
+        const text = await api.createWithClientCredentials();
+        const number = await api.createWithClientCredentials();
+
+        expect(missing).toEqual({ access_token: 'a', token_type: 'Bearer' });
+        expect('expires_in' in missing).toBe(false);
+        expect('expires_in' in text).toBe(false);
+        expect(number.expires_in).toBe(3600);
+    });
 });

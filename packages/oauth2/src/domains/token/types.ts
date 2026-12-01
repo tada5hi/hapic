@@ -222,7 +222,11 @@ export type TokenGrantResponse = {
 
     refresh_token?: string,
 
-    expires_in: number,
+    /**
+     * The access token's lifetime in seconds. RECOMMENDED, not required
+     * (RFC 6749, section 5.1): kept only when the server sends a number.
+     */
+    expires_in?: number,
 
     refresh_token_expires_in?: number,
 

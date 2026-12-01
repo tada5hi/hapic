@@ -244,11 +244,11 @@ export class TokenAPI extends BaseAPI {
         const tokenResponse: TokenGrantResponse & Record<string, unknown> = {
             ...(isObject(data) ? data : {}),
             access_token: data.access_token,
-            expires_in: data.expires_in,
             token_type: data.token_type || 'Bearer',
         };
 
         // The spread keeps extra fields; the typed ones below are kept only when valid.
+        delete tokenResponse.expires_in;
         delete tokenResponse.refresh_token;
         delete tokenResponse.refresh_token_expires_in;
         delete tokenResponse.id_token;
@@ -256,6 +256,10 @@ export class TokenAPI extends BaseAPI {
         delete tokenResponse.mac_algorithm;
         delete tokenResponse.issued_token_type;
         delete tokenResponse.scope;
+
+        if (typeof data.expires_in === 'number') {
+            tokenResponse.expires_in = data.expires_in;
+        }
 
         if (typeof data.refresh_token === 'string' && data.refresh_token.length > 0) {
             tokenResponse.refresh_token = data.refresh_token;
