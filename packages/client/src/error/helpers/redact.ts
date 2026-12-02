@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { ClientError, RequestOptions } from 'hapic';
-import { createClientError } from 'hapic';
+import type { RequestOptions } from '../../request';
+import type { ClientError } from '../module';
+import { createClientError } from './create';
 
 function stripURL(input: string): string {
     try {

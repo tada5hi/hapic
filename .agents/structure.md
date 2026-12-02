@@ -59,7 +59,7 @@ packages/client/src/
 ├── hook/               # HookManager, HookName enum, request/response/error hook fn types
 ├── header/             # Header name constants + authorization header (Basic / Bearer / api-key)
 ├── token/              # BearerToken type, createBearerTokenHook: origin-scoped bearer token request hook (per-request `bearerToken` option)
-├── error/              # ClientError + NetworkError/HttpResponseError (@ebec/core BaseError), ErrorCode, isClientError* helpers
+├── error/              # ClientError + NetworkError/HttpResponseError (@ebec/core BaseError), ErrorCode, isClientError* helpers, strip/clone/redactClientError
 └── utils/              # has-own-property, markInstanceof/hasInstanceof/matchesInstanceof (re-exported from @ebec/core), promise, serialize, traverse, type-check
 ```
 
@@ -97,7 +97,7 @@ The platform clients (`youtube`, `instagram`, `tiktok`) have no `client.ts` (con
 - `redirect: 'manual'` and `errorTransform: stripClientError` by default, also on the inner `OAuth2Client` (built from `options.oauth2` without `baseURL` and `headers`, or a passed instance used as is; Instagram and TikTok accept only their own subclass and throw `<Pkg>ErrorCode.OAUTH2_CLIENT_INVALID` for any other `OAuth2Client`); its endpoints reject a 3xx through `BaseAPI.call`.
 - The token through `hapic`'s `createBearerTokenHook` with the package's API origins only (never an OAuth endpoint, a TikTok `upload_url` host or another origin).
 - Every domain method's last parameter (`RequestCallOptions`) takes a per-call `token`, mapped to the request's `bearerToken` by `withCallOptions` in `domains/base.ts`; it never mutates `options`. Instagram's `longLivedToken.exchange` / `refresh` are the exception (`LongLivedTokenCallOptions`, no `token`: their token is in their input).
-- Domain requests go through `hapic`'s `BaseAPI.call` / `createError` (TikTok overrides `call` for a 2xx `error.code` other than `ok`); a URL with a credential in its query is requested with a per-request `errorTransform` that drops the query (`utils/redact.ts`, internal).
+- Domain requests go through `hapic`'s `BaseAPI.call` / `createError` (TikTok overrides `call` for a 2xx `error.code` other than `ok`); a URL with a credential in its query is requested with a per-request `errorTransform` that drops the query (`redactClientError` from `hapic`).
 - A binary body is sent with `transform: []`; client-side refusals are `YoutubeError` / `InstagramError` / `TiktokError` with a code.
 
 ## Package Exports

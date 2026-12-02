@@ -5,10 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { createClientError } from 'hapic';
-import { redactClientError } from '../../../src/utils';
+import { createClientError, redactClientError } from '../../../src';
 
-describe('src/utils/redact', () => {
+describe('src/error/helpers/redact', () => {
     it('should drop the query and the request details of an error', () => {
         const error = createClientError({
             request: {

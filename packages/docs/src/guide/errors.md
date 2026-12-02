@@ -207,7 +207,15 @@ const client = createClient({
 });
 ```
 
-Both helpers keep `message`, stack, `code`, `status`, `statusText` and `response`, and return a new instance of the same class, so every guard (`isHttpResponseError`, `isNetworkError`, `isClientErrorDueTimeout`, …) still matches. A custom subclass thrown by an error hook becomes its built in class (`HttpResponseError` or `NetworkError`), since its constructor and own fields are unknown to hapic.
+When the URL itself carries a credential in its query (a signed upload URL, a token exchange), `stripClientError` is not enough, as it keeps the URL. `redactClientError` builds a new error whose request holds only the method and the URL without query and fragment; the message and the response URL lose them too. The response keeps its status, headers and decoded data, and the `code` is kept; the cause is dropped. Pass it per request:
+
+```typescript
+import { redactClientError } from 'hapic';
+
+await client.put(uploadURL, body, { errorTransform: redactClientError });
+```
+
+`stripClientError` and `cloneClientError` keep `message`, stack, `code`, `status`, `statusText` and `response`, and return a new instance of the same class, so every guard (`isHttpResponseError`, `isNetworkError`, `isClientErrorDueTimeout`, …) still matches. A custom subclass thrown by an error hook becomes its built in class (`HttpResponseError` or `NetworkError`), since its constructor and own fields are unknown to hapic.
 
 The transform may also return an error of your own; the guards then no longer match it. If the transform throws, the client throws the untransformed error.
 
