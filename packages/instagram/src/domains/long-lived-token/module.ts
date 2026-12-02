@@ -6,8 +6,13 @@
  */
 
 import type { IClient, RequestBaseOptions } from 'hapic';
-import { MethodName, createClient, isClient } from 'hapic';
-import { buildRequestOptions, redactClientError } from '../../utils';
+import {
+    MethodName,
+    createClient,
+    isClient,
+    redactClientError,
+} from 'hapic';
+import { buildRequestOptions } from '../../utils';
 import { BaseAPI } from '../base';
 import type {
     LongLivedToken,

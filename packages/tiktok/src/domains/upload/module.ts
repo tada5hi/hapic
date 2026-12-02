@@ -6,9 +6,8 @@
  */
 
 import type { RequestOptions } from 'hapic';
-import { HeaderName, MethodName } from 'hapic';
+import { HeaderName, MethodName, redactClientError } from 'hapic';
 import { TiktokHeaderName } from '../../constants';
-import { redactClientError } from '../../utils';
 import { BaseAPI } from '../base';
 import type { ChunkInput, ChunkResult, UploadCallOptions } from './types';
 

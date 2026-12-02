@@ -6,10 +6,9 @@
  */
 
 import type { RequestOptions, Response } from 'hapic';
-import { HeaderName as HapicHeaderName, MethodName } from 'hapic';
+import { HeaderName as HapicHeaderName, MethodName, redactClientError } from 'hapic';
 import { YOUTUBE_UPLOAD_URL, YoutubeHeaderName } from '../../constants';
 import { YoutubeError, YoutubeErrorCode } from '../../error';
-import { redactClientError } from '../../utils';
 import { BaseAPI } from '../base';
 import type { RequestCallOptions } from '../types';
 import type { Video } from '../video';

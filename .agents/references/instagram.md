@@ -21,7 +21,7 @@ Source of truth: [Business Login for Instagram](https://developers.facebook.com/
 
 ## Differences
 
-- `InstagramClient` runs `LongLivedTokenAPI` on a client of its own (the `request` options without `headers`, so the Graph API `baseURL`, no token hook); a standalone `LongLivedTokenAPI` builds such a client from request options too, but uses a passed client as it is (with its headers and hooks). It rejects a 3xx through `BaseAPI.call` and redacts the query from thrown errors (`utils/redact.ts`), as both calls carry secrets in the query string. Its methods take no per-call `token` (`LongLivedTokenCallOptions`).
+- `InstagramClient` runs `LongLivedTokenAPI` on a client of its own (the `request` options without `headers`, so the Graph API `baseURL`, no token hook); a standalone `LongLivedTokenAPI` builds such a client from request options too, but uses a passed client as it is (with its headers and hooks). It rejects a 3xx through `BaseAPI.call` and redacts the query from thrown errors (`redactClientError` from `hapic`), as both calls carry secrets in the query string. Its methods take no per-call `token` (`LongLivedTokenCallOptions`).
 - An `options.oauth2` instance must be an `InstagramOAuth2Client` (else `InstagramErrorCode.OAUTH2_CLIENT_INVALID` in the constructor), so the unwrap always applies.
 - The code exchange's `user_id` may be a JSON number above 2^53 in older answers; `getMe` is the documented way to read the id.
 - The publishing limit: the `content_publishing_limit` reference names 50 API-published posts per 24 hours, the content publishing guide 100. The package decides neither; callers read `getPublishingLimit`.
