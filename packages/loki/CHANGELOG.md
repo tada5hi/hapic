@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.4](https://github.com/tada5hi/hapic/compare/loki-v2.1.3...loki-v2.1.4) (2026-12-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * hapic bumped from ^3.3.0 to ^3.4.0
+  * peerDependencies
+    * hapic bumped from ^3.3.0 to ^3.4.0
+
 ## [2.1.3](https://github.com/tada5hi/hapic/compare/loki-v2.1.2...loki-v2.1.3) (2026-12-01)
 
 

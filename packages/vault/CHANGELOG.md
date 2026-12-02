@@ -195,6 +195,17 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * peerDependencies
     * hapic bumped from ^2.4.0 to ^2.5.0
 
+## [4.0.4](https://github.com/tada5hi/hapic/compare/vault-v4.0.3...vault-v4.0.4) (2026-12-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * hapic bumped from ^3.3.0 to ^3.4.0
+  * peerDependencies
+    * hapic bumped from ^3.3.0 to ^3.4.0
+
 ## [4.0.3](https://github.com/tada5hi/hapic/compare/vault-v4.0.2...vault-v4.0.3) (2026-12-01)
 
 

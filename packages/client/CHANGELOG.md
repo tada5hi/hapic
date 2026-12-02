@@ -247,6 +247,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [3.4.0](https://github.com/tada5hi/hapic/compare/client-v3.3.0...client-v3.4.0) (2026-12-02)
+
+
+### Features
+
+* move redactClientError of the platform clients into hapic ([#1160](https://github.com/tada5hi/hapic/issues/1160)) ([bdbdcf1](https://github.com/tada5hi/hapic/commit/bdbdcf19fc856417696ffbef74647176bb00bd90))
+
 ## [3.3.0](https://github.com/tada5hi/hapic/compare/client-v3.2.1...client-v3.3.0) (2026-12-01)
 
 
