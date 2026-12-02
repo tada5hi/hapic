@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.1](https://github.com/tada5hi/hapic/compare/tiktok-v0.1.0...tiktok-v0.1.1) (2026-12-02)
+
+
+### Features
+
+* move redactClientError of the platform clients into hapic ([#1160](https://github.com/tada5hi/hapic/issues/1160)) ([bdbdcf1](https://github.com/tada5hi/hapic/commit/bdbdcf19fc856417696ffbef74647176bb00bd90))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @hapic/oauth2 bumped from ^4.4.0 to ^4.4.1
+    * hapic bumped from ^3.3.0 to ^3.4.0
+  * peerDependencies
+    * @hapic/oauth2 bumped from ^4.4.0 to ^4.4.1
+    * hapic bumped from ^3.3.0 to ^3.4.0
+
 ## 0.1.0 (2026-12-01)
 
 

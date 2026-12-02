@@ -1,6 +1,6 @@
 {
     "name": "@hapic/harbor",
-    "version": "4.0.3",
+    "version": "4.0.4",
     "description": "A typed client for the Harbor container registry API: projects, repositories, artifacts, webhooks and robots.",
     "type": "module",
     "main": "dist/index.mjs",
@@ -50,10 +50,10 @@
         "smob": "^1.6.2"
     },
     "devDependencies": {
-        "hapic": "^3.3.0"
+        "hapic": "^3.4.0"
     },
     "peerDependencies": {
-        "hapic": "^3.3.0"
+        "hapic": "^3.4.0"
     },
     "publishConfig": {
         "access": "public"
