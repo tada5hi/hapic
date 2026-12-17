@@ -170,6 +170,71 @@ describe('src/error/redaction', () => {
             expect(error.cause).toBeInstanceOf(TypeError);
         });
 
+        it('should strip a ClientError cause recursively when keeping the cause', () => {
+            const deepest = new NetworkError({
+                message: 'token request failed',
+                code: ErrorCode.CONNECTION_CLOSED,
+                request: {
+                    method: 'POST',
+                    url: `https://auth.example/token?${QUERY}`,
+                    headers: { authorization: `Bearer ${TOKEN}` },
+                },
+            });
+            const inner = new NetworkError({
+                message: 'refresh request failed',
+                code: ErrorCode.CONNECTION_CLOSED,
+                request: {
+                    method: 'POST',
+                    url: `https://auth.example/refresh?${QUERY}`,
+                    headers: { authorization: `Bearer ${TOKEN}` },
+                },
+                error: deepest,
+            });
+            const outer = new NetworkError({
+                message: 'request failed',
+                code: ErrorCode.CONNECTION_CLOSED,
+                request: {
+                    method: 'GET',
+                    url: `https://auth.example/roles?${QUERY}`,
+                    headers: { authorization: `Bearer ${TOKEN}` },
+                },
+                error: inner,
+            });
+
+            const error = stripClientError(outer, { cause: true });
+
+            expectNoLeak(error);
+            expect(isClientError(error.cause)).toBe(true);
+            expect((error.cause as ClientError).request).toEqual({
+                method: 'POST',
+                url: `https://auth.example/refresh?${QUERY}`,
+            });
+            expect(isClientError((error.cause as ClientError).cause)).toBe(true);
+            expect(((error.cause as ClientError).cause as ClientError).request).toEqual({
+                method: 'POST',
+                url: `https://auth.example/token?${QUERY}`,
+            });
+            expect(((error.cause as ClientError).cause as ClientError).cause).toBeUndefined();
+        });
+
+        it('should keep a non-ClientError cause as is when keeping the cause', () => {
+            const plain = new TypeError('socket closed');
+            const outer = new NetworkError({
+                message: 'request failed',
+                code: ErrorCode.CONNECTION_CLOSED,
+                request: {
+                    method: 'GET',
+                    url: `https://auth.example/roles?${QUERY}`,
+                    headers: { authorization: `Bearer ${TOKEN}` },
+                },
+                error: plain,
+            });
+
+            const error = stripClientError(outer, { cause: true });
+
+            expect(error.cause).toBe(plain);
+        });
+
         it('should apply a per-request option', async () => {
             const { client } = createNotFoundClient();
 
