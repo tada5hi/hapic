@@ -8,6 +8,7 @@
 import type { RequestOptions } from '../../request';
 import { HttpResponseError, NetworkError } from '../entities';
 import { ClientError } from '../module';
+import { isClientError } from './check';
 import type { ClientErrorCloneOptions, ClientErrorContext, ClientErrorStripOptions } from '../types';
 
 type ClientErrorCtor = new (ctx: ClientErrorContext) => ClientError;
@@ -65,8 +66,16 @@ export function stripClientError<T = any>(
     error: ClientError<T>,
     options: ClientErrorStripOptions = {},
 ) : ClientError<T> {
+    let cause : unknown;
+
+    if (options.cause) {
+        cause = isClientError(error.cause) ?
+            stripClientError(error.cause, { cause: true }) :
+            error.cause;
+    }
+
     return cloneClientError(error, {
         request: { method: error.request?.method, url: error.request?.url } as RequestOptions,
-        cause: options.cause ? error.cause : undefined,
+        cause,
     });
 }

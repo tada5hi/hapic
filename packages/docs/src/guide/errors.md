@@ -186,7 +186,7 @@ try {
 
 `stripClientError` keeps only `method` and `url` of the request, so the headers (`Authorization`, cookies, API keys), the body and every other request option are dropped, and it removes the `cause`, the transport's error.
 
-For a network failure the `cause` is the only place the reason lives (`ECONNREFUSED`, DNS, TLS). It is the transport's own error, into which hapic puts no request headers or body, so `{ cause: true }` keeps it. An error thrown by a custom transport or hook is kept as thrown, so check what yours put into it:
+For a network failure the `cause` is the only place the reason lives (`ECONNREFUSED`, DNS, TLS). It is the transport's own error, into which hapic puts no request headers or body, so `{ cause: true }` keeps it. A `ClientError` found as the cause is stripped the same way, recursively, so a nested request (for example a failed token refresh) keeps only its method and URL; any other cause is kept as it is. An error thrown by a custom transport or hook is kept as thrown, so check what yours put into it:
 
 ```typescript
 const client = createClient({
